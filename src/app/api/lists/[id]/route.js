@@ -1,6 +1,7 @@
 import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { queryIGDB, coverUrl } from '@/lib/igdb';
+import { coverUrl } from '@/lib/igdb';
+import { queryIGDBCached } from '@/lib/cache';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, listSchema, validationErrorResponse } from '@/lib/validation';
 import { sanitizeText } from '@/lib/sanitize';
@@ -53,7 +54,7 @@ export async function GET(request, { params }) {
   let games = [];
   if (gameIds.length > 0) {
     try {
-      const igdbGames = await queryIGDB(
+      const igdbGames = await queryIGDBCached(
         'games',
         `fields id,name,cover.image_id,rating;
          where id = (${gameIds.join(',')});

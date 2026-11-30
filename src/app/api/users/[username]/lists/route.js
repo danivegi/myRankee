@@ -1,6 +1,7 @@
 import { optionalUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { queryIGDB, coverUrl } from '@/lib/igdb';
+import { coverUrl } from '@/lib/igdb';
+import { queryIGDBCached } from '@/lib/cache';
 
 export async function GET(request, { params }) {
   const { username } = await params;
@@ -42,7 +43,7 @@ export async function GET(request, { params }) {
 
       if (gameIds.length > 0) {
         try {
-          const games = await queryIGDB(
+          const games = await queryIGDBCached(
             'games',
             `fields id,cover.image_id;
              where id = (${gameIds.join(',')});

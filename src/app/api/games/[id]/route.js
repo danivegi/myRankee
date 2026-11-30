@@ -1,4 +1,5 @@
-import { queryIGDB, coverUrl } from '@/lib/igdb';
+import { coverUrl } from '@/lib/igdb';
+import { queryIGDBCached } from '@/lib/cache';
 import { translateGenre, translatePlatform } from '@/lib/translations';
 import { getTranslatedSummary } from '@/lib/game-translations';
 
@@ -11,7 +12,10 @@ export async function GET(request, { params }) {
     return Response.json({ error: 'ID de juego inválido' }, { status: 400 });
   }
 
-  const results = await queryIGDB(
+  // IGDB data: shared server cache for a day (the CDN header below only helps anonymous web requests;
+  // app requests carry a token and always reach the function). The Spanish summary comes from its own
+  // table per request, so a translation that timed out isn't frozen in the cache.
+  const results = await queryIGDBCached(
     'games',
     `fields id,name,cover.image_id,screenshots.image_id,rating,rating_count,
      genres.name,platforms.name,first_release_date,summary,

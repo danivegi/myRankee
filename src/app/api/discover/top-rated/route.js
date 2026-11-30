@@ -1,9 +1,13 @@
 import pool from '@/lib/db';
 import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
+import { cached, TAGS, TTL } from '@/lib/cache';
 
-export async function GET() {
-  try {
+// "Mejor puntuados por la comunidad": a global leaderboard, the same for everyone. Shared server
+// cache with a short TTL (served stale while it refreshes), not expired on every rating: one rating
+// rarely moves it, and recomputing means IGDB calls. At most ~5 minutes behind.
+const load = cached(
+  async () => {
     // ── Step 1: community top-rated ───────────────────────────────────────────
     const res = await pool.query(`
       SELECT igdb_game_id,
@@ -79,7 +83,15 @@ export async function GET() {
       }));
     }
 
-    return Response.json([...communityGames, ...igdbFill], {
+    return [...communityGames, ...igdbFill];
+  },
+  ['discover-top-rated'],
+  { revalidate: TTL.leaderboard, tags: [TAGS.discover] }
+);
+
+export async function GET() {
+  try {
+    return Response.json(await load(), {
       headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' },
     });
   } catch (err) {

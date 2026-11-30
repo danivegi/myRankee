@@ -6,31 +6,70 @@ import { createNotification } from '@/lib/init-notifications';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, commentSchema, validationErrorResponse } from '@/lib/validation';
 import { sanitizeText } from '@/lib/sanitize';
+import { decodeCursor, encodeCursor, pageSize } from '@/lib/paging';
 
+/**
+ * GET /api/reviews/:id/comments[?limit=N][&cursor=C]
+ * - Without limit/cursor: every comment as a bare array, oldest first (as before).
+ * - With them: { comments, total, has_more, next_cursor } — N per page (default 20, max 50), oldest
+ *   first (created_at ASC, id ASC); "Ver más comentarios" asks for ?cursor=<next_cursor>. `total` counts
+ *   the comments this viewer can see (blocked users' comments are left out).
+ */
 export async function GET(request, { params }) {
   const { id: reviewId } = await params;
+  if (!/^\d+$/.test(String(reviewId))) return Response.json({ error: 'Reseña no encontrada' }, { status: 404 });
 
   const ip = getIp(request);
   const rl = checkRateLimit(`read:${ip}`, LIMITS.read.limit, LIMITS.read.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
+
+  const sp = request.nextUrl.searchParams;
+  const limit = pageSize(sp, 20);
+  const rawCursor = sp.get('cursor');
+  const cursor = rawCursor ? decodeCursor(rawCursor) : null;
+  if (rawCursor && !cursor) return Response.json({ error: 'Cursor inválido' }, { status: 400 });
 
   await ensureCommentsTables();
 
   // Comments by users the viewer blocked aren't shown to the viewer (optional token).
   const hidden = await blockedIdsFor((await optionalUser(request))?.id ?? null);
 
+  const queryParams = [reviewId, hidden];
+  let keyset = '';
+  if (cursor) {
+    queryParams.push(cursor.t, cursor.id);
+    keyset = 'AND (c.created_at > $3 OR (c.created_at = $3 AND c.id > $4))';
+  }
+
   const res = await pool.query(
     `SELECT c.id, c.content, c.created_at,
-            u.username, u.nombre, u.avatar_url
+            u.username, u.nombre, u.avatar_url,
+            c.created_at::text AS cursor_t
      FROM review_comments c
      JOIN users u ON u.id = c.user_id
      WHERE c.review_id = $1
        AND c.user_id <> ALL($2::int[])
-     ORDER BY c.created_at ASC`,
-    [reviewId, hidden]
+       ${keyset}
+     ORDER BY c.created_at ASC, c.id ASC
+     ${limit ? `LIMIT ${limit + 1}` : ''}`,
+    queryParams
   );
 
-  return Response.json(res.rows);
+  const hasMore = limit != null && res.rows.length > limit;
+  const rows = hasMore ? res.rows.slice(0, limit) : res.rows;
+  const comments = rows.map(({ cursor_t, ...comment }) => comment);
+  if (limit == null) return Response.json(comments);
+
+  const totalRes = await pool.query(
+    'SELECT COUNT(*)::int AS total FROM review_comments WHERE review_id = $1 AND user_id <> ALL($2::int[])',
+    [reviewId, hidden]
+  );
+  return Response.json({
+    comments,
+    total: totalRes.rows[0].total,
+    has_more: hasMore,
+    next_cursor: hasMore ? encodeCursor(rows[rows.length - 1]) : null,
+  });
 }
 
 export async function POST(request, { params }) {

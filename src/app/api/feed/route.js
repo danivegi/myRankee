@@ -1,7 +1,8 @@
 import { optionalUser } from '@/lib/auth';
 import { blockedIdsFor, ensureBlocksTable } from '@/lib/blocks';
 import pool from '@/lib/db';
-import { queryIGDB, coverUrl } from '@/lib/igdb';
+import { coverUrl } from '@/lib/igdb';
+import { cached, queryIGDBCached, TAGS, TTL } from '@/lib/cache';
 import { ensureFollowsTable } from '@/lib/init-follows';
 import { ensureCommentsTables } from '@/lib/comments';
 import { parseDbDate } from '@/lib/dateUtils';
@@ -116,6 +117,39 @@ async function pageCards({ tab, viewerId, hidden, cursor }) {
   return res.rows;
 }
 
+// ── Trending: top 5 most-rated games this week ────────────────────────────────
+// The same for every viewer: shared server cache with a short TTL (served stale while refreshing).
+// Uses `ratings` (canonical, 1 row per user/game) so re-ratings don't inflate counts.
+const loadTrending = cached(async () => {
+  const trendingRes = await pool.query(
+    `SELECT igdb_game_id, COUNT(*) AS cnt
+     FROM ratings
+     WHERE updated_at > NOW() - INTERVAL '7 days'
+     GROUP BY igdb_game_id
+     ORDER BY cnt DESC
+     LIMIT 5`
+  );
+
+  const trendingIds = trendingRes.rows.map((r) => r.igdb_game_id);
+  let trendingMap = {};
+  if (trendingIds.length) {
+    try {
+      const games = await queryIGDBCached(
+        'games',
+        `fields id,name; where id = (${trendingIds.join(',')}); limit 5;`
+      );
+      for (const g of games ?? []) trendingMap[g.id] = g.name;
+    } catch { /* non-fatal */ }
+  }
+
+  return trendingRes.rows.map((r, i) => ({
+    rank:    i + 1,
+    igdb_id: r.igdb_game_id,
+    title:   trendingMap[r.igdb_game_id] ?? `Juego #${r.igdb_game_id}`,
+    count:   parseInt(r.cnt),
+  }));
+}, ['feed-trending'], { revalidate: TTL.leaderboard, tags: [TAGS.discover] });
+
 export async function GET(request) {
   const sp  = request.nextUrl.searchParams;
   const tab = sp.get('tab') ?? 'reciente';
@@ -222,7 +256,7 @@ export async function GET(request) {
     let gameMap = {};
     if (gameIds.length) {
       try {
-        const games = await queryIGDB(
+        const games = await queryIGDBCached(
           'games',
           `fields id,name,cover.image_id; where id = (${gameIds.join(',')}); limit ${gameIds.length};`
         );
@@ -277,34 +311,7 @@ export async function GET(request) {
     }
 
     // ── Trending: top 5 most-rated games this week ────────────────────────────
-    // Uses `ratings` (canonical, 1 row per user/game) so re-ratings don't inflate counts.
-    const trendingRes = await pool.query(
-      `SELECT igdb_game_id, COUNT(*) AS cnt
-       FROM ratings
-       WHERE updated_at > NOW() - INTERVAL '7 days'
-       GROUP BY igdb_game_id
-       ORDER BY cnt DESC
-       LIMIT 5`
-    );
-
-    const trendingIds = trendingRes.rows.map((r) => r.igdb_game_id);
-    let trendingMap = {};
-    if (trendingIds.length) {
-      try {
-        const games = await queryIGDB(
-          'games',
-          `fields id,name; where id = (${trendingIds.join(',')}); limit 5;`
-        );
-        for (const g of games ?? []) trendingMap[g.id] = g.name;
-      } catch { /* non-fatal */ }
-    }
-
-    const trending = trendingRes.rows.map((r, i) => ({
-      rank:    i + 1,
-      igdb_id: r.igdb_game_id,
-      title:   trendingMap[r.igdb_game_id] ?? `Juego #${r.igdb_game_id}`,
-      count:   parseInt(r.cnt),
-    }));
+    const trending = await loadTrending();
 
     // ── Suggestions: users not yet followed, ordered by review count ──────────
     const suggestionsRes = viewerId

@@ -46,23 +46,59 @@ export default function ReviewCommentsSection({
   onCountChange,
 }) {
   const [comments, setComments]   = useState(null);
+  // Threads load 20 at a time, oldest first ("Ver más comentarios"); `total` drives the count.
+  const [total, setTotal]         = useState(0);
+  const [cursor, setCursor]       = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [content, setContent]     = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting]   = useState(null);
   const [error, setError]         = useState('');
   const [reportTarget, setReportTarget] = useState(null);
 
+  async function fetchPage(after) {
+    const token = localStorage.getItem('token');
+    const params = new URLSearchParams({ limit: '20' });
+    if (after) params.set('cursor', after);
+    const res = await fetch(`/api/reviews/${reviewId}/comments?${params}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data?.comments) ? data : null;
+  }
+
   useEffect(() => {
     // With the token, comments by users you blocked aren't returned.
-    const token = localStorage.getItem('token');
-    fetch(`/api/reviews/${reviewId}/comments`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-      .then((r) => (r.ok ? r.json() : []))
+    fetchPage(null)
       .then((data) => {
-        setComments(data);
-        onCountChange?.(data.length);
+        if (!data) { setComments([]); return; }
+        setComments(data.comments);
+        setTotal(data.total);
+        setCursor(data.has_more ? data.next_cursor : null);
+        onCountChange?.(data.total);
       })
       .catch(() => setComments([]));
   }, [reviewId]);
+
+  async function loadMore() {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const data = await fetchPage(cursor);
+      if (!data) return;
+      // A comment posted here meanwhile may also come in this page: skip repeats, keep thread order.
+      setComments((prev) => {
+        const seen = new Set((prev ?? []).map((c) => c.id));
+        return [...(prev ?? []), ...data.comments.filter((c) => !seen.has(c.id))].sort(
+          (a, b) => parseDbDate(a.created_at) - parseDbDate(b.created_at) || a.id - b.id
+        );
+      });
+      setCursor(data.has_more ? data.next_cursor : null);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function handleSubmit() {
     const token = localStorage.getItem('token');
@@ -77,9 +113,9 @@ export default function ReviewCommentsSection({
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? 'Error al publicar'); return; }
-      const updated = [...(comments ?? []), data];
-      setComments(updated);
-      onCountChange?.(updated.length);
+      setComments([...(comments ?? []), data]);
+      setTotal((t) => t + 1);
+      onCountChange?.(total + 1);
       setContent('');
     } catch {
       setError('Error al publicar el comentario');
@@ -98,9 +134,9 @@ export default function ReviewCommentsSection({
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        const updated = (comments ?? []).filter((c) => c.id !== commentId);
-        setComments(updated);
-        onCountChange?.(updated.length);
+        setComments((comments ?? []).filter((c) => c.id !== commentId));
+        setTotal((t) => Math.max(0, t - 1));
+        onCountChange?.(Math.max(0, total - 1));
       }
     } finally {
       setDeleting(null);
@@ -176,6 +212,15 @@ export default function ReviewCommentsSection({
               </div>
             );
           })}
+          {cursor && (
+            <button
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="self-start text-[#A855F7] text-xs font-medium hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loadingMore ? 'Cargando…' : `Ver más comentarios (${Math.max(0, total - comments.length)})`}
+            </button>
+          )}
         </div>
       )}
 

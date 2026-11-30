@@ -1,11 +1,14 @@
 import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
+import { cached, TAGS, TTL } from '@/lib/cache';
 
-export async function GET() {
-  const now         = Math.floor(Date.now() / 1000);
-  const sixtyDaysAgo = now - 60 * 86400;
+// IGDB-only data, the same for everyone: shared server cache (also for app requests, which carry a
+// token and so are never served by the CDN). The CDN header below still helps anonymous web visitors.
+const load = cached(
+  async () => {
+    const now         = Math.floor(Date.now() / 1000);
+    const sixtyDaysAgo = now - 60 * 86400;
 
-  try {
     const games = await queryIGDB('games', `
       fields id,name,cover.image_id,genres.name,first_release_date;
       where cover != null
@@ -31,7 +34,15 @@ export async function GET() {
         : null,
     }));
 
-    return Response.json(result, {
+    return result;
+  },
+  ['discover-new-releases'],
+  { revalidate: TTL.discover, tags: [TAGS.discover, TAGS.igdb] }
+);
+
+export async function GET() {
+  try {
+    return Response.json(await load(), {
       headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' },
     });
   } catch (err) {

@@ -1,5 +1,6 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
+import { expireTags, TAGS } from '@/lib/cache';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
 import { checkRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
@@ -52,6 +53,8 @@ export async function POST(request) {
     [user.id, igdb_game_id, status]
   );
 
+  expireTags(TAGS.gameStats(igdb_game_id)); // "N en backlog"
+
   // Log activity (fire-and-forget)
   pool.query(
     `INSERT INTO activity (user_id, igdb_game_id, type, metadata)
@@ -77,6 +80,7 @@ export async function DELETE(request) {
     'DELETE FROM backlog WHERE user_id = $1 AND igdb_game_id = $2',
     [user.id, igdb_game_id]
   );
+  expireTags(TAGS.gameStats(igdb_game_id));
 
   return Response.json({ success: true });
 }

@@ -1,6 +1,7 @@
 import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { queryIGDB, coverUrl } from '@/lib/igdb';
+import { coverUrl } from '@/lib/igdb';
+import { queryIGDBCached } from '@/lib/cache';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
 import { blockedIdsFor } from '@/lib/blocks';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
@@ -74,7 +75,7 @@ export async function GET(request) {
 
       if (gameIds.length > 0) {
         try {
-          const games = await queryIGDB(
+          const games = await queryIGDBCached(
             'games',
             `fields id,cover.image_id;
              where id = (${gameIds.join(',')});

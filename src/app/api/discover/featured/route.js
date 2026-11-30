@@ -2,6 +2,7 @@ import pool from '@/lib/db';
 import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
 import { getTranslatedSummary } from '@/lib/game-translations';
+import { cached, TAGS, TTL } from '@/lib/cache';
 
 function mapGame(g, stats) {
   return {
@@ -16,7 +17,9 @@ function mapGame(g, stats) {
   };
 }
 
-export async function GET() {
+// The same for everyone: shared server cache (also for app requests, which the CDN never caches
+// because they carry a token). Community counts in it can be up to TTL.discover behind.
+const load = cached(async () => {
   const now         = Math.floor(Date.now() / 1000);
   const twoYearsAgo = now - 2 * 365 * 86400;
 
@@ -124,8 +127,7 @@ export async function GET() {
     if (game) result.push(game);
   }
 
-  if (!result.length)
-    return Response.json({ error: 'No featured games found' }, { status: 404 });
+  if (!result.length) return [];
 
   // Translate synopses to Spanish in parallel, falling back to original on failure
   const translations = await Promise.allSettled(
@@ -138,6 +140,13 @@ export async function GET() {
     }
   }
 
+  return result;
+}, ['discover-featured'], { revalidate: TTL.discover, tags: [TAGS.discover] });
+
+export async function GET() {
+  const result = await load();
+  if (!result.length)
+    return Response.json({ error: 'No featured games found' }, { status: 404 });
   return Response.json(result, {
     headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=600' },
   });

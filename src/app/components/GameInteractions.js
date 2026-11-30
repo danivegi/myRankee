@@ -505,6 +505,10 @@ export default function GameInteractions({ gameId, gameData }) {
   const { addToast, addAchievementToast } = useToast();
   const [stats, setStats]                 = useState(null);
   const [reviews, setReviews]             = useState([]);
+  // Reviews come in pages of 10 ("Ver más reseñas"); the viewer's own one comes apart (viewer_review).
+  const [reviewsCursor, setReviewsCursor] = useState(null);
+  const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
+  const [viewerReview, setViewerReview]   = useState(null);
   const [backlogStatus, setBacklog]       = useState(null);
   const [modalOpen, setModalOpen]         = useState(false);
   const [listModalOpen, setListModal]     = useState(false);
@@ -532,24 +536,60 @@ export default function GameInteractions({ gameId, gameData }) {
     if (res.ok) setStats(await res.json());
   }
 
-  async function loadReviews() {
+  // Per-review UI state (comment counts, likes) from a page of reviews.
+  function reviewMaps(list) {
+    const counts = {};
+    const liked  = {};
+    const likes  = {};
+    list.forEach((r) => {
+      counts[r.id] = r.comments_count ?? 0;
+      liked[r.id]  = r.viewer_liked   ?? false;
+      likes[r.id]  = r.likes_count    ?? 0;
+    });
+    return { counts, liked, likes };
+  }
+
+  async function fetchReviewsPage(cursor) {
     const token = localStorage.getItem('token');
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
-    const res = await fetch(`/api/reviews?igdb_game_id=${gameId}`, { headers });
-    if (res.ok) {
-      const data = await res.json();
-      setReviews(data);
-      const counts = {};
-      const liked  = {};
-      const likes  = {};
-      data.forEach((r) => {
-        counts[r.id] = r.comments_count ?? 0;
-        liked[r.id]  = r.viewer_liked   ?? false;
-        likes[r.id]  = r.likes_count    ?? 0;
+    const params = new URLSearchParams({ igdb_game_id: String(gameId), limit: '10' });
+    if (cursor) params.set('cursor', cursor);
+    const res = await fetch(`/api/reviews?${params}`, { headers });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data?.reviews) ? data : null;
+  }
+
+  async function loadReviews() {
+    const data = await fetchReviewsPage(null);
+    if (!data) return;
+    setReviews(data.reviews);
+    setReviewsCursor(data.has_more ? data.next_cursor : null);
+    setViewerReview(data.viewer_review ?? null);
+    const { counts, liked, likes } = reviewMaps(data.reviews);
+    setCommentCounts(counts);
+    setLikedMap(liked);
+    setLikesMap(likes);
+  }
+
+  async function loadMoreReviews() {
+    if (!reviewsCursor || loadingMoreReviews) return;
+    setLoadingMoreReviews(true);
+    try {
+      const data = await fetchReviewsPage(reviewsCursor);
+      if (!data) return;
+      setReviews((prev) => {
+        const seen = new Set(prev.map((r) => r.id));
+        return [...prev, ...data.reviews.filter((r) => !seen.has(r.id))];
       });
-      setCommentCounts(counts);
-      setLikedMap(liked);
-      setLikesMap(likes);
+      setReviewsCursor(data.has_more ? data.next_cursor : null);
+      const { counts, liked, likes } = reviewMaps(data.reviews);
+      // Keep what the viewer already changed on screen; only add the new reviews.
+      setCommentCounts((prev) => ({ ...counts, ...prev }));
+      setLikedMap((prev) => ({ ...liked, ...prev }));
+      setLikesMap((prev) => ({ ...likes, ...prev }));
+    } finally {
+      setLoadingMoreReviews(false);
     }
   }
 
@@ -605,15 +645,16 @@ export default function GameInteractions({ gameId, gameData }) {
     })();
   }, [gameId]);
 
-  // Sync current user's review content (and score from joined rating) whenever reviews load
+  // Sync current user's review content (and score from joined rating) whenever reviews load. Their
+  // review may be on a later page: the API sends it apart as viewer_review.
   useEffect(() => {
-    if (!currentUsername || !reviews.length) return;
-    const mine = reviews.find((r) => r.username === currentUsername);
+    if (!currentUsername) return;
+    const mine = viewerReview ?? reviews.find((r) => r.username === currentUsername);
     if (mine) {
       setMyReviewContent(mine.content ?? '');
       if (mine.score != null) setMyScore(parseFloat(mine.score));
     }
-  }, [currentUsername, reviews]);
+  }, [currentUsername, reviews, viewerReview]);
 
   function toggleComments(reviewId) {
     setExpandedReviews((prev) => {
@@ -642,6 +683,7 @@ export default function GameInteractions({ gameId, gameData }) {
       });
       if (res.ok) {
         setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+        setViewerReview((v) => (v?.id === reviewId ? null : v));
         setDeleteConfirmId(null);
         addToast('Reseña eliminada', 'success');
         loadStats();
@@ -1006,6 +1048,15 @@ export default function GameInteractions({ gameId, gameData }) {
               );
             })}
             <div className="h-px w-full bg-[#1A1A1A]" />
+            {reviewsCursor && (
+              <button
+                onClick={loadMoreReviews}
+                disabled={loadingMoreReviews}
+                className="self-center mt-5 px-5 py-2.5 rounded-full border border-[#3F3F46] text-white text-sm font-semibold hover:border-[#A855F7] hover:text-[#A855F7] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+              >
+                {loadingMoreReviews ? 'Cargando…' : 'Ver más reseñas'}
+              </button>
+            )}
           </div>
         )}
       </div>

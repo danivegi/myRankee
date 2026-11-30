@@ -48,7 +48,9 @@ function CoverCollage({ covers }) {
 
 // ── List card ─────────────────────────────────────────────────────────────────
 
-function ListCard({ list, tall }) {
+function ListCard({ list, tall, showTrending = false }) {
+  // En tendencia: follows gained this week (the API sends recent_followers only on that tab).
+  const recent = showTrending && list.recent_followers > 0 ? list.recent_followers : 0;
   return (
     <Link
       href={`/lists/${list.id}`}
@@ -68,6 +70,14 @@ function ListCard({ list, tall }) {
           <h3 className="text-white font-bold text-sm leading-snug line-clamp-2">{list.title}</h3>
           {list.description && (
             <p className="text-[#71717A] text-xs mt-1 line-clamp-2 leading-relaxed">{list.description}</p>
+          )}
+          {recent > 0 && (
+            <p className="flex items-center gap-1 mt-1.5 text-[#A855F7] text-[11px] font-medium">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" />
+              </svg>
+              +{recent} esta semana
+            </p>
           )}
         </div>
 
@@ -442,7 +452,7 @@ export default function ListsPage() {
                 const tall = i % 5 >= 3;
                 return (
                   <div key={list.id} className={tall ? 'col-span-1 sm:col-span-3' : 'col-span-1 sm:col-span-2'}>
-                    <ListCard list={list} tall={tall} />
+                    <ListCard list={list} tall={tall} showTrending={activeTab === 'populares'} />
                   </div>
                 );
               })}

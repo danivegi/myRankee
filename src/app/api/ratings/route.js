@@ -1,5 +1,6 @@
 import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
+import { expireTags, TAGS } from '@/lib/cache';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
 import { checkRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
@@ -42,6 +43,9 @@ export async function POST(request) {
      RETURNING *`,
     [user.id, igdb_game_id, s]
   );
+
+  // The game's community stats changed: the next request (the author's own refetch) recomputes them.
+  expireTags(TAGS.gameStats(igdb_game_id));
 
   // Log activity (fire-and-forget)
   pool.query(

@@ -1,5 +1,6 @@
 import { requireAdmin } from '@/lib/auth';
 import pool from '@/lib/db';
+import { expireTags, TAGS } from '@/lib/cache';
 import { ensureReportsTables } from '@/lib/init-reports';
 import { createNotification } from '@/lib/init-notifications';
 
@@ -75,7 +76,8 @@ export async function PUT(request, { params }) {
   if (action === 'delete_content') {
     if (report.target_type === 'review') {
       contentAuthorId = await getContentAuthor('review', report.target_id);
-      await pool.query('DELETE FROM reviews WHERE id = $1', [report.target_id]);
+      const deleted = await pool.query('DELETE FROM reviews WHERE id = $1 RETURNING igdb_game_id', [report.target_id]);
+      if (deleted.rows[0]) expireTags(TAGS.gameStats(deleted.rows[0].igdb_game_id));
     } else if (report.target_type === 'comment') {
       contentAuthorId = await getContentAuthor('comment', report.target_id);
       await pool.query('DELETE FROM review_comments WHERE id = $1', [report.target_id]);
