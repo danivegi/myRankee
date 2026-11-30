@@ -1,6 +1,6 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
+import ModalPortal from './ModalPortal';
 import { useToast } from './ToastProvider';
 
 const REASONS = [
@@ -29,13 +29,6 @@ export default function ReportModal({ targetType, targetId, onClose, blockUserna
   const [description, setDescription] = useState('');
   const [alsoBlock, setAlsoBlock]     = useState(false);
   const [loading, setLoading]         = useState(false);
-  const [mounted, setMounted]         = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -85,9 +78,8 @@ export default function ReportModal({ targetType, targetId, onClose, blockUserna
     }
   }
 
-  if (!mounted) return null;
-
-  return createPortal(
+  return (
+    <ModalPortal onClose={() => { if (!loading) onClose(); }} label={TITLES[targetType] ?? 'Reportar'}>
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}
@@ -170,7 +162,7 @@ export default function ReportModal({ targetType, targetId, onClose, blockUserna
           </div>
         </form>
       </div>
-    </div>,
-    document.body
+    </div>
+    </ModalPortal>
   );
 }

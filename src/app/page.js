@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { formatScore } from '@/lib/format-score';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Anton } from 'next/font/google';
@@ -93,7 +94,7 @@ function HeroContent({ featured }) {
       {featured.average_score != null && (
         <div className="flex items-center gap-3 mb-6">
           <Stars score={featured.average_score} size={18} />
-          <span className="text-white font-bold text-base">{featured.average_score}</span>
+          <span className="text-white font-bold text-base">{formatScore(featured.average_score)}</span>
           <span className="text-[#71717A] text-sm">{featured.total_ratings} valoraciones</span>
         </div>
       )}
@@ -284,7 +285,7 @@ function GameCard({ game, subtitle, badge, priority, scoreInfo }) {
         {scoreInfo ? (
           <div className="flex items-center gap-1 flex-wrap">
             <Stars score={scoreInfo.score} size={11} />
-            <span className="text-[#71717A] text-[11px]">{scoreInfo.score}</span>
+            <span className="text-[#71717A] text-[11px]">{formatScore(scoreInfo.score)}</span>
             {scoreInfo.community && (
               <span className="px-1.5 py-px rounded-full bg-[#A855F7]/20 text-[#A855F7] text-[9px] font-bold leading-none">
                 Comunidad

@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef, use } from 'react';
+import ModalPortal from '@/app/components/ModalPortal';
+import { apiErrorMessage, readJson } from '@/lib/api-error';
+import { useToast } from '@/app/components/ToastProvider';
 import FollowToggleButton from '@/app/components/FollowToggleButton';
 import { useRouter } from 'next/navigation';
 import { Anton, Inter } from 'next/font/google';
@@ -95,18 +98,19 @@ function AddGameModal({ listId, onClose, onAdded, onRemoved, initialAddedIds = [
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ igdb_game_id: game.id }),
       });
-      if (!res.ok) return;
+      if (!res.ok) { setError(apiErrorMessage(await readJson(res), 'Error al quitar el juego')); return; }
       setAddedIds((prev) => { const next = new Set(prev); next.delete(game.id); return next; });
       setHoveredId(null);
       onRemoved(game.id);
     } catch {
-      // fail silently
+      setError('Error de conexión. Inténtalo de nuevo.');
     } finally {
       setLoading(null);
     }
   }
 
   return (
+    <ModalPortal onClose={onClose} label="Añadir juego">
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-fade-in" style={{ backgroundColor: 'rgba(0,0,0,0.85)' }} onClick={onClose}>
       <div className="modal-scale-in w-full max-w-lg rounded-2xl border border-[#1A1A1A] flex flex-col gap-4 p-6" style={{ backgroundColor: '#111111' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
@@ -189,6 +193,7 @@ function AddGameModal({ listId, onClose, onAdded, onRemoved, initialAddedIds = [
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -237,6 +242,7 @@ function EditListModal({ list, ownerFollows, onClose, onSaved }) {
 
   if (confirmPrivate) {
     return (
+      <ModalPortal onClose={() => { if (!loading) setConfirmPrivate(false); }} label="Hacer privada la lista">
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-fade-in" style={{ backgroundColor: 'rgba(0,0,0,0.85)' }} onClick={() => !loading && setConfirmPrivate(false)}>
         <div className="modal-scale-in w-full max-w-sm rounded-2xl border border-[#1A1A1A] flex flex-col gap-5 p-6" style={{ backgroundColor: '#111111' }} onClick={(e) => e.stopPropagation()}>
           <div className="flex flex-col gap-2">
@@ -268,10 +274,12 @@ function EditListModal({ list, ownerFollows, onClose, onSaved }) {
           </div>
         </div>
       </div>
+      </ModalPortal>
     );
   }
 
   return (
+    <ModalPortal onClose={onClose} label="Editar lista">
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-fade-in" style={{ backgroundColor: 'rgba(0,0,0,0.85)' }} onClick={onClose}>
       <div className="modal-scale-in w-full max-w-md rounded-2xl border border-[#1A1A1A] flex flex-col gap-6 p-6" style={{ backgroundColor: '#111111' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
@@ -344,6 +352,7 @@ function EditListModal({ list, ownerFollows, onClose, onSaved }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -352,6 +361,7 @@ function EditListModal({ list, ownerFollows, onClose, onSaved }) {
 export default function ListDetailPage({ params }) {
   const { id } = use(params);
   const router = useRouter();
+  const { addToast } = useToast();
 
   const [list, setList] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
@@ -400,6 +410,17 @@ export default function ListDetailPage({ params }) {
   // Someone else's private list only loads for admins (e.g. "Ver en contexto" from a report).
   const adminView = !!list && list.is_public === false && !isOwner;
 
+  // generateMetadata says "Lista" for private lists (the server can't know who's asking). A private
+  // list only loads here for its owner or an admin, so the tab can show its real title.
+  const listTitle = list?.title;
+  const isPrivateList = list?.is_public === false;
+  useEffect(() => {
+    if (!isPrivateList || !listTitle) return;
+    const previous = document.title;
+    document.title = `${listTitle} - myRankee`;
+    return () => { document.title = previous; };
+  }, [isPrivateList, listTitle]);
+
   async function handleFollow() {
     const token = localStorage.getItem('token');
     if (!token) { router.push('/login'); return; }
@@ -409,7 +430,7 @@ export default function ListDetailPage({ params }) {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (res.ok) {
         setFollowing(data.following);
         setList((prev) => ({
@@ -417,9 +438,11 @@ export default function ListDetailPage({ params }) {
           // The server's recounted number when it sends it.
           followers_count: data.followers_count ?? prev.followers_count + (data.following ? 1 : -1),
         }));
+      } else {
+        addToast(apiErrorMessage(data, 'No se ha podido actualizar el seguimiento'), 'error');
       }
     } catch {
-      // fail silently
+      addToast('Error de conexión', 'error');
     } finally {
       setFollowLoading(false);
     }
@@ -439,9 +462,11 @@ export default function ListDetailPage({ params }) {
           games: prev.games.filter((g) => g.igdb_game_id !== igdb_game_id),
           games_count: prev.games_count - 1,
         }));
+      } else {
+        addToast(apiErrorMessage(await readJson(res), 'No se ha podido quitar el juego'), 'error');
       }
     } catch {
-      // fail silently
+      addToast('Error de conexión', 'error');
     }
   }
 
@@ -454,8 +479,9 @@ export default function ListDetailPage({ params }) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) router.push('/lists');
+      else addToast(apiErrorMessage(await readJson(res), 'No se ha podido eliminar la lista'), 'error');
     } catch {
-      // fail silently
+      addToast('Error de conexión', 'error');
     } finally {
       setDeleting(false);
     }

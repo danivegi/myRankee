@@ -97,6 +97,12 @@ export async function GET(request) {
            WHEN 'list'    THEN lst_au.username
            WHEN 'user'    THEN tu.username
          END                                              AS target_author,
+         CASE r.target_type
+           WHEN 'review'  THEN rv_au.is_suspended
+           WHEN 'comment' THEN cmt_au.is_suspended
+           WHEN 'list'    THEN lst_au.is_suspended
+           WHEN 'user'    THEN tu.is_suspended
+         END                                              AS target_author_suspended,
          COALESCE(rv.igdb_game_id, cmt_rv.igdb_game_id)   AS target_game_id,
          (rv.id IS NOT NULL OR cmt.id IS NOT NULL OR lst.id IS NOT NULL OR tu.id IS NOT NULL) AS target_exists
        FROM reports r

@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
+import ModalPortal from '@/app/components/ModalPortal';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { parseDbDate } from '@/lib/dateUtils';
@@ -54,6 +55,8 @@ export default function AdminReportsPage() {
   const [actionModal, setActionModal] = useState(null); // { reportId, action }
   const [actionLoading, setActionLoading] = useState(false);
   const [feedback, setFeedback]   = useState(null); // { type, msg }
+  const [unsuspendModal, setUnsuspendModal] = useState(null); // username
+  const [unsuspending, setUnsuspending] = useState(false);
 
   const fetchReports = useCallback(async () => {
     setLoading(true);
@@ -106,6 +109,32 @@ export default function AdminReportsPage() {
 
   useEffect(() => { fetchReports(); }, [fetchReports]);
   useEffect(() => { setPage(1); }, [status]);
+
+  // "Quitar suspensión": the author of the reported content gets their account back.
+  async function handleUnsuspend() {
+    if (!unsuspendModal) return;
+    setUnsuspending(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(unsuspendModal)}/suspension`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({ type: 'error', msg: data.error ?? 'No se ha podido quitar la suspensión' });
+      } else {
+        setFeedback({ type: 'success', msg: data.message ?? 'Suspensión retirada' });
+        fetchReports();
+      }
+    } catch {
+      setFeedback({ type: 'error', msg: 'Error de conexión' });
+    } finally {
+      setUnsuspending(false);
+      setUnsuspendModal(null);
+      setTimeout(() => setFeedback(null), 3000);
+    }
+  }
 
   async function handleAction() {
     if (!actionModal) return;
@@ -195,6 +224,7 @@ export default function AdminReportsPage() {
                 key={r.id}
                 report={r}
                 onAction={(action) => setActionModal({ reportId: r.id, action })}
+                onUnsuspend={setUnsuspendModal}
                 isPending={status === 'pending'}
               />
             ))}
@@ -223,8 +253,46 @@ export default function AdminReportsPage() {
         )}
       </div>
 
+      {/* Unsuspend confirmation */}
+      {unsuspendModal && (
+        <ModalPortal onClose={() => { if (!unsuspending) setUnsuspendModal(null); }} label="Quitar suspensión">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}
+          onClick={(e) => { if (e.target === e.currentTarget && !unsuspending) setUnsuspendModal(null); }}
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-[#1A1A1A] bg-[#111111] p-6 flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <h3 className="text-white font-semibold">¿Quitar la suspensión a @{unsuspendModal}?</h3>
+              <p className="text-[#9CA3AF] text-sm leading-relaxed">
+                Podrá volver a iniciar sesión y usar myRankee con normalidad. Recibirá una notificación y quedará
+                registrado en el historial de seguridad.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setUnsuspendModal(null)}
+                disabled={unsuspending}
+                className="flex-1 rounded-xl border border-[#1A1A1A] text-[#9CA3AF] text-sm py-2.5 hover:text-white transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleUnsuspend}
+                disabled={unsuspending}
+                className="flex-1 rounded-xl text-sm py-2.5 font-medium transition-all disabled:opacity-40 cursor-pointer bg-[#065F46] border border-[#047857] text-white hover:bg-[#047857]"
+              >
+                {unsuspending ? 'Quitando…' : 'Quitar suspensión'}
+              </button>
+            </div>
+          </div>
+        </div>
+        </ModalPortal>
+      )}
+
       {/* Action confirmation modal */}
       {actionModal && (
+        <ModalPortal onClose={() => { if (!actionLoading) setActionModal(null); }} label="Confirmar acción">
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}
@@ -268,12 +336,13 @@ export default function AdminReportsPage() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );
 }
 
-function ReportCard({ report, onAction, isPending }) {
+function ReportCard({ report, onAction, onUnsuspend, isPending }) {
   const preview = report.target_content
     ? (report.target_content.length > 300 ? report.target_content.slice(0, 300) + '…' : report.target_content)
     : null;
@@ -316,6 +385,19 @@ function ReportCard({ report, onAction, isPending }) {
               <span className="text-[#3F3F46]">·</span>
               <span>por</span>
               <span className="text-white font-medium">@{report.target_author}</span>
+              {report.target_author_suspended && (
+                <>
+                  <span className="px-2 py-0.5 rounded-full border border-red-900/60 bg-red-950/40 text-red-400 text-[10px] font-mono uppercase tracking-wide">
+                    Suspendido
+                  </span>
+                  <button
+                    onClick={() => onUnsuspend?.(report.target_author)}
+                    className="text-emerald-400 text-xs hover:underline cursor-pointer"
+                  >
+                    Quitar suspensión
+                  </button>
+                </>
+              )}
               {href && (
                 <a
                   href={href}

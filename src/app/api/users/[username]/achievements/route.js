@@ -57,12 +57,29 @@ export async function GET(request, { params }) {
 
     const achievements = allAch.rows.map((a) => {
       const unlocked = !!unlockedMap[a.code];
-      const isHidden = a.is_secret && !unlocked && !isOwner;
+      // A locked secret reveals nothing — to anyone, its owner included — until it's unlocked: no title,
+      // description, condition or progress, and no real code (clients map the code to the badge image).
+      const isHidden = a.is_secret && !unlocked;
+      if (isHidden) {
+        return {
+          id:                a.id,
+          key:               `secret-${a.id}`,
+          title:             '???',
+          description:       'Logro secreto',
+          tier:              a.tier,
+          requirement_type:  'secret',
+          requirement_value: 0,
+          is_secret:         true,
+          unlocked:          false,
+          unlocked_at:       null,
+          progress:          null,
+        };
+      }
       return {
         id:                a.id,
         key:               a.code,
-        title:             isHidden ? '???' : a.title,
-        description:       isHidden ? 'Logro secreto' : a.description,
+        title:             a.title,
+        description:       a.description,
         tier:              a.tier,
         requirement_type:  a.requirement_type,
         requirement_value: a.requirement_value,

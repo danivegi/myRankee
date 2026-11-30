@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo, use } from 'react';
+import ModalPortal from '@/app/components/ModalPortal';
+import { formatScore } from '@/lib/format-score';
+import { apiErrorMessage, readJson } from '@/lib/api-error';
 import FollowToggleButton from '@/app/components/FollowToggleButton';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Anton, Inter } from 'next/font/google';
@@ -430,7 +433,10 @@ function BacklogListRow({ item, isOwner, onStatusChange, onRemove }) {
   );
 }
 
-function BacklogTab({ username, isOwner, token }) {
+function BacklogTab({ username, displayUsername, isOwner, token }) {
+  // Other profiles are described in the third person with the real @username.
+  const who = `@${displayUsername ?? username}`;
+  const { addToast } = useToast();
   const [items,        setItems]        = useState([]);
   const [activeStatus, setActiveStatus] = useState('pendiente');
   const [sort,         setSort]         = useState('recent');
@@ -476,26 +482,34 @@ function BacklogTab({ username, isOwner, token }) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({ igdb_game_id: igdbId, status: newStatus }),
     });
-    if (!res.ok) return;
+    if (!res.ok) { addToast(apiErrorMessage(await readJson(res), 'No se ha podido mover el juego'), 'error'); return; }
     setItems((prev) => prev.map((i) => i.igdb_game_id === igdbId ? { ...i, status: newStatus } : i));
   }
 
   async function handleRemove(igdbId) {
     const t = token ?? localStorage.getItem('token');
     if (!t) return;
-    await fetch('/api/backlog', {
+    const res = await fetch('/api/backlog', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({ igdb_game_id: igdbId }),
     });
+    // Only drop it from the list when the server actually removed it.
+    if (!res.ok) { addToast(apiErrorMessage(await readJson(res), 'No se ha podido quitar del backlog'), 'error'); return; }
     setItems((prev) => prev.filter((i) => i.igdb_game_id !== igdbId));
   }
 
-  const EMPTY_MESSAGES = {
-    pendiente: { text: 'No tienes juegos pendientes.', sub: '¡Explora juegos para añadir!' },
-    jugando:   { text: 'No estás jugando ningún juego ahora mismo', sub: null },
-    jugado:    { text: 'Aún no has marcado ningún juego como jugado', sub: null },
-  };
+  const EMPTY_MESSAGES = isOwner
+    ? {
+        pendiente: { text: 'No tienes juegos pendientes.', sub: '¡Explora juegos para añadir!' },
+        jugando:   { text: 'No estás jugando ningún juego ahora mismo', sub: null },
+        jugado:    { text: 'Aún no has marcado ningún juego como jugado', sub: null },
+      }
+    : {
+        pendiente: { text: `${who} no tiene juegos pendientes.`, sub: null },
+        jugando:   { text: `${who} no está jugando a ningún juego ahora mismo.`, sub: null },
+        jugado:    { text: `${who} aún no ha marcado ningún juego como jugado.`, sub: null },
+      };
 
   if (loading) {
     return (
@@ -540,7 +554,7 @@ function BacklogTab({ username, isOwner, token }) {
         </svg>
         <div className="flex flex-col gap-1">
           <p className="text-white text-sm font-medium">
-            {isOwner ? 'Tu backlog está vacío' : 'Este usuario no tiene backlog todavía'}
+            {isOwner ? 'Tu backlog está vacío' : `${who} todavía no tiene juegos en su backlog`}
           </p>
           {isOwner && (
             <p className="text-[#71717A] text-sm">
@@ -635,9 +649,11 @@ function BacklogTab({ username, isOwner, token }) {
             {EMPTY_MESSAGES[activeStatus]?.sub && (
               <p className="text-[#71717A] text-sm">{EMPTY_MESSAGES[activeStatus].sub}</p>
             )}
-            <Link href="/search" className="text-[#A855F7] text-sm hover:underline mt-1">
-              Explorar juegos
-            </Link>
+            {isOwner && (
+              <Link href="/search" className="text-[#A855F7] text-sm hover:underline mt-1">
+                Explorar juegos
+              </Link>
+            )}
           </div>
         </div>
       ) : viewMode === 'grid' ? (
@@ -762,9 +778,22 @@ function AchievementCard({ ach, isOwner }) {
         )}
       </div>
 
-      {/* Achievement image — centered */}
+      {/* Achievement image — centered. A locked secret never shows its real badge. */}
       <div className="flex justify-center">
         <div className="w-16 h-16 md:w-20 md:h-20">
+          {ach.is_secret && !unlocked ? (
+            <div
+              className="w-full h-full rounded-2xl border border-dashed border-[#3F3F46] bg-[#0D0D0D] flex flex-col items-center justify-center gap-1"
+              aria-label="Logro secreto"
+              role="img"
+            >
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#52525B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span className="text-[#52525B] font-mono text-xs leading-none">?</span>
+            </div>
+          ) : (
           <Image
             src={getAchievementImage(ach.key)}
             alt={ach.title}
@@ -779,6 +808,7 @@ function AchievementCard({ ach, isOwner }) {
               objectFit: 'contain',
             }}
           />
+          )}
         </div>
       </div>
 
@@ -991,7 +1021,7 @@ function ChartCard({ title, subtitle, children }) {
   );
 }
 
-function StatsTab({ username, isOwner }) {
+function StatsTab({ username, displayUsername, isOwner }) {
   const [stats,     setStats]     = useState(null);
   const [loading,   setLoading]   = useState(true);
   const [mounted,   setMounted]   = useState(false);
@@ -1026,7 +1056,7 @@ function StatsTab({ username, isOwner }) {
         </svg>
         <div className="flex flex-col gap-1">
           <p className="text-white text-sm font-medium">
-            {isOwner ? 'Puntúa algunos juegos para ver tus estadísticas' : 'Este usuario aún no tiene estadísticas'}
+            {isOwner ? 'Puntúa algunos juegos para ver tus estadísticas' : `@${displayUsername ?? username} aún no tiene estadísticas`}
           </p>
           {isOwner && (
             <p className="text-[#71717A] text-sm">
@@ -1044,7 +1074,7 @@ function StatsTab({ username, isOwner }) {
       {/* ── Summary cards ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Juegos puntuados"   value={stats.totalRated}          />
-        <StatCard label="Puntuación media"    value={stats.avgScore}  icon="star" />
+        <StatCard label="Puntuación media"    value={formatScore(stats.avgScore)}  icon="star" />
         <StatCard label="Género favorito"     value={stats.topGenre    ?? '—'} small />
         <StatCard label="Plataforma favorita" value={stats.topPlatform ?? '—'} small />
       </div>
@@ -1398,6 +1428,7 @@ function TopGamePickModal({ topGames, onSelect, onClose }) {
   }, [query]);
 
   return (
+    <ModalPortal onClose={onClose} label="Elegir juego para tu Top 5">
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(0,0,0,0.85)' }}
@@ -1453,6 +1484,7 @@ function TopGamePickModal({ topGames, onSelect, onClose }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -1616,6 +1648,7 @@ function ReviewCard({ review, token, viewerUsername, reviewAuthorUsername }) {
           reviewContent={review.content}
           username={reviewAuthorUsername}
           reviewId={review.id}
+          isOwn={!!viewerUsername && viewerUsername.toLowerCase() === reviewAuthorUsername?.toLowerCase()}
           onClose={() => setShareOpen(false)}
         />
       )}
@@ -1643,6 +1676,7 @@ function GameCard({ rating }) {
 // ── Follow modal ──────────────────────────────────────────────────────────────
 
 function UserRow({ user, token, viewerUsername }) {
+  const { addToast } = useToast();
   const [following,  setFollowing]  = useState(user.is_following ?? false);
   const [loading,    setLoading]    = useState(false);
 
@@ -1654,10 +1688,11 @@ function UserRow({ user, token, viewerUsername }) {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) {
-        const data = await res.json();
-        setFollowing(data.following);
-      }
+      const data = await readJson(res);
+      if (res.ok) setFollowing(data.following);
+      else addToast(apiErrorMessage(data, 'No se ha podido completar la acción'), 'error');
+    } catch {
+      addToast('Error de conexión', 'error');
     } finally {
       setLoading(false);
     }
@@ -1686,6 +1721,7 @@ function UserRow({ user, token, viewerUsername }) {
 
 function FollowModal({ title, users, loading, token, viewerUsername, onClose }) {
   return (
+    <ModalPortal onClose={onClose} label="Seguidores">
     <div
       className="fixed inset-0 z-50 flex items-center justify-center px-4"
       style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}
@@ -1725,6 +1761,7 @@ function FollowModal({ title, users, loading, token, viewerUsername, onClose }) 
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -2035,6 +2072,8 @@ export default function UserProfilePage({ params }) {
         return [...filtered, { igdb_game_id: game.id, position, name: game.name, cover: game.cover, year: game.year }]
           .sort((a, b) => a.position - b.position);
       });
+    } else {
+      addToast(apiErrorMessage(await readJson(res), 'No se ha podido guardar tu Top 5'), 'error');
     }
   }
 
@@ -2046,6 +2085,7 @@ export default function UserProfilePage({ params }) {
       headers: { Authorization: `Bearer ${t}` },
     });
     if (res.ok) setTopGames((prev) => prev.filter((g) => g.position !== position));
+    else addToast(apiErrorMessage(await readJson(res), 'No se ha podido quitar del Top 5'), 'error');
   }
 
   async function handleRemoveFavorite(igdbGameId) {
@@ -2056,6 +2096,7 @@ export default function UserProfilePage({ params }) {
       headers: { Authorization: `Bearer ${t}` },
     });
     if (res.ok) setFavorites((prev) => prev.filter((f) => f.igdb_game_id !== igdbGameId));
+    else addToast(apiErrorMessage(await readJson(res), 'No se ha podido quitar de favoritos'), 'error');
   }
 
   async function handleFollow() {
@@ -2433,7 +2474,7 @@ export default function UserProfilePage({ params }) {
                 </svg>
                 <div className="flex flex-col gap-1">
                   <p className="text-white text-sm font-medium">
-                    {isOwner ? 'Todavía no has escrito ninguna reseña' : 'Este usuario aún no ha escrito reseñas'}
+                    {isOwner ? 'Todavía no has escrito ninguna reseña' : `@${profile?.username ?? username} aún no ha escrito reseñas`}
                   </p>
                   {isOwner && (
                     <p className="text-[#71717A] text-sm">
@@ -2486,7 +2527,7 @@ export default function UserProfilePage({ params }) {
                 </svg>
                 <div className="flex flex-col gap-1">
                   <p className="text-white text-sm font-medium">
-                    {isOwner ? 'Todavía no has puntuado ningún juego' : 'Este usuario aún no ha valorado ningún juego'}
+                    {isOwner ? 'Todavía no has puntuado ningún juego' : `@${profile?.username ?? username} aún no ha puntuado ningún juego`}
                   </p>
                   {isOwner && (
                     <p className="text-[#71717A] text-sm">
@@ -2537,7 +2578,7 @@ export default function UserProfilePage({ params }) {
                 </svg>
                 <div className="flex flex-col gap-1">
                   <p className="text-white text-sm font-medium">
-                    {isOwner ? 'Aún no has creado ninguna lista' : 'Este usuario aún no tiene listas públicas'}
+                    {isOwner ? 'Aún no has creado ninguna lista' : `@${profile?.username ?? username} aún no tiene listas públicas`}
                   </p>
                   {isOwner && (
                     <Link href="/lists" className="text-[#A855F7] text-sm hover:underline mt-1">
@@ -2559,7 +2600,7 @@ export default function UserProfilePage({ params }) {
         {/* Backlog tab */}
         {activeTab === 'Backlog' && (
           <div key="tab-backlog" className="tab-content">
-            <BacklogTab username={username} isOwner={isOwner} token={token} />
+            <BacklogTab username={username} displayUsername={profile?.username} isOwner={isOwner} token={token} />
           </div>
         )}
 
@@ -2582,7 +2623,7 @@ export default function UserProfilePage({ params }) {
                 </svg>
                 <div className="flex flex-col gap-1">
                   <p className="text-white text-sm font-medium">
-                    {isOwner ? 'Aún no tienes juegos favoritos' : 'Este usuario aún no tiene favoritos'}
+                    {isOwner ? 'Aún no tienes juegos favoritos' : `@${profile?.username ?? username} aún no tiene favoritos`}
                   </p>
                   {isOwner && (
                     <p className="text-[#71717A] text-sm">
@@ -2609,7 +2650,7 @@ export default function UserProfilePage({ params }) {
         {/* Estadísticas tab */}
         {activeTab === 'Estadísticas' && (
           <div key="tab-stats" className="tab-content">
-            <StatsTab username={username} isOwner={isOwner} />
+            <StatsTab username={username} displayUsername={profile?.username} isOwner={isOwner} />
           </div>
         )}
 
@@ -2631,7 +2672,7 @@ export default function UserProfilePage({ params }) {
                 </svg>
                 <div className="flex flex-col gap-1">
                   <p className="text-white text-sm font-medium">
-                    {isOwner ? 'Tu diario está vacío' : 'Este usuario aún no tiene actividad en su diario'}
+                    {isOwner ? 'Tu diario está vacío' : `@${profile?.username ?? username} aún no tiene actividad en su diario`}
                   </p>
                   {isOwner && (
                     <p className="text-[#71717A] text-sm">
@@ -2688,6 +2729,7 @@ export default function UserProfilePage({ params }) {
 
       {/* ── Block confirmation ── */}
       {blockConfirm && (
+        <ModalPortal onClose={() => setBlockConfirm(false)} label="Confirmar bloqueo">
         <div
           className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
           style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}
@@ -2719,6 +2761,7 @@ export default function UserProfilePage({ params }) {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* ── Top game pick modal ── */}

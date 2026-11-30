@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { formatScore } from '@/lib/format-score';
 
 function IconStar({ size = 16, fill = 'none', color = 'currentColor' }) {
   return (
@@ -60,7 +61,7 @@ export default function PersonalRating({ gameId }) {
       </div>
       {score != null ? (
         <div className="flex flex-col leading-tight">
-          <span className="text-white font-bold text-xl">{score.toFixed(1)}</span>
+          <span className="text-white font-bold text-xl">{formatScore(score)}</span>
           <span className="text-[#71717A] text-xs font-mono">Tu valoración personal</span>
         </div>
       ) : (

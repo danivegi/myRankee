@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import ModalPortal from '@/app/components/ModalPortal';
+import { formatScore } from '@/lib/format-score';
+import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useRouter } from 'next/navigation';
 import { Anton, Inter } from 'next/font/google';
 import Image from 'next/image';
@@ -77,14 +79,8 @@ function IconDots({ size = 14 }) {
 }
 
 function DeleteConfirmModal({ onCancel, onConfirm, deleting }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
-  if (!mounted) return null;
-  return createPortal(
+  return (
+    <ModalPortal onClose={() => { if (!deleting) onCancel(); }} label="Eliminar reseña">
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}
@@ -117,8 +113,8 @@ function DeleteConfirmModal({ onCancel, onConfirm, deleting }) {
           </button>
         </div>
       </div>
-    </div>,
-    document.body
+    </div>
+    </ModalPortal>
   );
 }
 
@@ -296,6 +292,7 @@ function AddToListModal({ gameId, onClose }) {
   }
 
   return (
+    <ModalPortal onClose={onClose} label="Añadir a lista">
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-fade-in" style={{ backgroundColor: 'rgba(0,0,0,0.85)' }} onClick={onClose}>
       <div className="modal-scale-in w-full max-w-sm rounded-2xl border border-[#1A1A1A] flex flex-col gap-4 p-6" style={{ backgroundColor: '#111111' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
@@ -373,6 +370,7 @@ function AddToListModal({ gameId, onClose }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -396,8 +394,15 @@ function RatingModal({ gameId, onClose, onSubmit, onAchievementsUnlocked, initia
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ igdb_game_id: gameId, score }),
       });
+      const ratingData = await readJson(ratingRes);
+      if (!ratingRes.ok) {
+        // Nothing was saved: keep the modal open with the server's reason.
+        const message = apiErrorMessage(ratingData, 'No se ha podido guardar la puntuación.');
+        setError(message);
+        addToast(message, 'error');
+        return;
+      }
       addToast('¡Juego puntuado correctamente!');
-      const ratingData = ratingRes.ok ? await ratingRes.json() : null;
 
       const allAchievements = [];
       if (Array.isArray(ratingData?.new_achievements)) {
@@ -410,8 +415,17 @@ function RatingModal({ gameId, onClose, onSubmit, onAchievementsUnlocked, initia
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ igdb_game_id: gameId, content: content.trim() }),
         });
+        const reviewData = await readJson(reviewRes);
+        if (!reviewRes.ok) {
+          // The score IS saved; the review isn't: say so and keep the modal open to fix the text.
+          const message = `Tu puntuación se ha guardado, pero la reseña no: ${apiErrorMessage(reviewData, 'inténtalo de nuevo.')}`;
+          setError(message);
+          addToast(message, 'error');
+          onAchievementsUnlocked(allAchievements);
+          onSubmit(score);
+          return;
+        }
         addToast('¡Reseña publicada!');
-        const reviewData = reviewRes.ok ? await reviewRes.json() : null;
         if (Array.isArray(reviewData?.new_achievements)) {
           allAchievements.push(...reviewData.new_achievements);
         }
@@ -431,6 +445,7 @@ function RatingModal({ gameId, onClose, onSubmit, onAchievementsUnlocked, initia
   }
 
   return (
+    <ModalPortal onClose={onClose} label="Puntuar juego">
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-fade-in" style={{ backgroundColor: 'rgba(0,0,0,0.8)' }} onClick={onClose}>
       <div className="modal-scale-in w-full max-w-md rounded-2xl border border-[#1A1A1A] flex flex-col gap-6 p-6" style={{ backgroundColor: '#111111' }} onClick={(e) => e.stopPropagation()}>
 
@@ -482,6 +497,7 @@ function RatingModal({ gameId, onClose, onSubmit, onAchievementsUnlocked, initia
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -740,26 +756,33 @@ export default function GameInteractions({ gameId, gameData }) {
       setBacklogL(true);
       const token = localStorage.getItem('token');
       const newStatus = backlogStatus === status ? null : status;
-      if (newStatus) {
-        const backlogRes = await fetch('/api/backlog', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ igdb_game_id: gameId, status: newStatus }),
-        });
-        const backlogData = backlogRes.ok ? await backlogRes.json() : null;
-        fireAchievementToasts(backlogData?.new_achievements, addAchievementToast);
-        setBacklog(newStatus);
-        addToast(BACKLOG_TOAST[newStatus]);
-      } else {
-        await fetch('/api/backlog', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ igdb_game_id: gameId }),
-        });
-        setBacklog(null);
-        addToast('Eliminado de tu backlog');
+      try {
+        if (newStatus) {
+          const backlogRes = await fetch('/api/backlog', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ igdb_game_id: gameId, status: newStatus }),
+          });
+          const backlogData = await readJson(backlogRes);
+          if (!backlogRes.ok) { addToast(apiErrorMessage(backlogData, 'No se ha podido actualizar tu backlog'), 'error'); return; }
+          fireAchievementToasts(backlogData?.new_achievements, addAchievementToast);
+          setBacklog(newStatus);
+          addToast(BACKLOG_TOAST[newStatus]);
+        } else {
+          const res = await fetch('/api/backlog', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ igdb_game_id: gameId }),
+          });
+          if (!res.ok) { addToast(apiErrorMessage(await readJson(res), 'No se ha podido quitar de tu backlog'), 'error'); return; }
+          setBacklog(null);
+          addToast('Eliminado de tu backlog');
+        }
+      } catch {
+        addToast('Error de conexión', 'error');
+      } finally {
+        setBacklogL(false);
       }
-      setBacklogL(false);
     });
   }
 
@@ -773,22 +796,25 @@ export default function GameInteractions({ gameId, gameData }) {
       setTimeout(() => setFavAnim(false), 600);
       setFavLoading(true);
       try {
-        if (newFav) {
-          await fetch('/api/favorites', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ igdb_game_id: gameId }),
-          });
-          addToast('Añadido a favoritos ♥');
-        } else {
-          await fetch(`/api/favorites/${gameId}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          addToast('Eliminado de favoritos');
+        const res = newFav
+          ? await fetch('/api/favorites', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ igdb_game_id: gameId }),
+            })
+          : await fetch(`/api/favorites/${gameId}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${token}` },
+            });
+        if (!res.ok) {
+          setFavorited(!newFav); // undo the optimistic change
+          addToast(apiErrorMessage(await readJson(res), 'No se han podido actualizar tus favoritos'), 'error');
+          return;
         }
+        addToast(newFav ? 'Añadido a favoritos ♥' : 'Eliminado de favoritos');
       } catch {
         setFavorited(!newFav);
+        addToast('Error de conexión', 'error');
       } finally {
         setFavLoading(false);
       }
@@ -820,7 +846,7 @@ export default function GameInteractions({ gameId, gameData }) {
         {avgScore ? (
           <>
             <span className={`${anton.className} text-[#A855F7] text-[48px] leading-none`}>
-              {Number(avgScore).toFixed(1)}
+              {formatScore(avgScore)}
             </span>
             <div className="flex flex-col gap-0.5">
               <StarRating value={avgScore} size={16} />
@@ -1116,6 +1142,7 @@ export default function GameInteractions({ gameId, gameData }) {
           reviewContent={shareTarget.content ?? null}
           username={shareTarget.isGame ? currentUsername : shareTarget.username}
           reviewId={shareTarget.reviewId ?? null}
+          isOwn={!!currentUsername && shareTarget.username === currentUsername}
           onClose={() => setShareTarget(null)}
         />
       )}

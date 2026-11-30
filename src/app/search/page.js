@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import ModalPortal from '@/app/components/ModalPortal';
+import { apiErrorMessage, readJson } from '@/lib/api-error';
+import { useToast } from '@/app/components/ToastProvider';
 import FollowToggleButton from '@/app/components/FollowToggleButton';
 import { Anton, Inter } from 'next/font/google';
 import Image from 'next/image';
@@ -524,6 +527,7 @@ function GridCard({ game }) {
 }
 
 function UserCard({ user, token }) {
+  const { addToast } = useToast();
   const [following, setFollowing] = useState(false);
   const [loading,   setLoading]   = useState(false);
 
@@ -535,10 +539,11 @@ function UserCard({ user, token }) {
         method:  'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) {
-        const data = await res.json();
-        setFollowing(data.following);
-      }
+      const data = await readJson(res);
+      if (res.ok) setFollowing(data.following);
+      else addToast(apiErrorMessage(data, 'No se ha podido completar la acción'), 'error');
+    } catch {
+      addToast('Error de conexión', 'error');
     } finally {
       setLoading(false);
     }
@@ -604,6 +609,7 @@ function FilterBottomSheet({
   const sheetTranslate = opening || closing ? 'translateY(100%)' : 'translateY(0)';
 
   return (
+    <ModalPortal onClose={handleClose} label="Filtros">
     <div
       className="fixed inset-0 z-50 flex items-end"
       style={{ backgroundColor: opening || closing ? 'transparent' : 'rgba(0,0,0,0.7)', transition: 'background-color 0.3s' }}
@@ -727,6 +733,7 @@ function FilterBottomSheet({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

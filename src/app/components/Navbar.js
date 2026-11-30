@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import ModalPortal from '@/app/components/ModalPortal';
 import { useRouter, usePathname } from 'next/navigation';
 import { Inter } from 'next/font/google';
 import Image from 'next/image';
@@ -97,6 +98,7 @@ function SearchBox({ onClose }) {
   const hasResults = hasGames || hasUsers;
 
   return (
+    <ModalPortal onClose={onClose} label="Buscar">
     <div
       className="fixed inset-0 z-50 flex items-start justify-center"
       style={{ backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', paddingTop: 'calc(4rem + env(safe-area-inset-top))' }}
@@ -209,6 +211,7 @@ function SearchBox({ onClose }) {
         <p className="text-[#3F3F46] text-xs text-center mt-3">Pulsa Esc para cerrar · Enter para buscar</p>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

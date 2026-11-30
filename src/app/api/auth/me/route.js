@@ -32,7 +32,22 @@ export async function GET(request) {
   );
   if (!result.rows.length) return Response.json({ error: SESSION_EXPIRED }, { status: 401 });
 
+  // A requested email change that hasn't been confirmed yet (the new address must open the link).
+  let pendingEmail = null;
+  try {
+    const pending = await pool.query(
+      `SELECT new_email FROM email_changes
+       WHERE user_id = $1 AND used = false AND expires_at > NOW()
+       ORDER BY created_at DESC LIMIT 1`,
+      [session.user.id]
+    );
+    pendingEmail = pending.rows[0]?.new_email ?? null;
+  } catch { /* table not created yet: nothing pending */ }
+
   // Sliding renewal: a token older than 7 days gets a fresh 30-day one.
   const token = renewedToken(session);
-  return Response.json({ user: sanitizeUser(result.rows[0], { includeEmail: true }), ...(token ? { token } : {}) });
+  return Response.json({
+    user: { ...sanitizeUser(result.rows[0], { includeEmail: true }), pending_email: pendingEmail },
+    ...(token ? { token } : {}),
+  });
 }

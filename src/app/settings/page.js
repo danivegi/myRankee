@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import ModalPortal from '@/app/components/ModalPortal';
+import BannerPositioner from '@/app/components/BannerPositioner';
+import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Anton, Inter } from 'next/font/google';
 import Image from 'next/image';
@@ -25,6 +28,9 @@ const TABS = [
 ];
 
 // ── Canvas resize util ─────────────────────────────────────────────────────────
+
+/** Avatar formats the API accepts (POST /api/users/avatar). */
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 function resizeImageToBlob(file, size = 400) {
   return new Promise((resolve) => {
@@ -88,7 +94,9 @@ function ProfileSection({ token, user, onUserUpdate }) {
   async function handleAvatarFile(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) { addToast('El archivo debe ser una imagen', 'error'); return; }
+    // The API accepts JPEG, PNG and WebP (checked by content; HEIC is rejected). We re-encode to a
+    // 400×400 JPEG here, but only from formats every browser can decode.
+    if (!AVATAR_TYPES.includes(file.type)) { addToast('Formato no admitido: usa una imagen JPG, PNG o WebP', 'error'); return; }
 
     setAvatarLoading(true);
     try {
@@ -119,10 +127,11 @@ function ProfileSection({ token, user, onUserUpdate }) {
   async function handleRemoveAvatar() {
     setAvatarLoading(true);
     try {
-      await fetch('/api/users/avatar', {
+      const res = await fetch('/api/users/avatar', {
         method:  'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (!res.ok) { addToast(apiErrorMessage(await readJson(res), 'No se ha podido eliminar el avatar'), 'error'); return; }
       setAvatarUrl(null);
       onUserUpdate({ avatar_url: null });
       addToast('Avatar eliminado');
@@ -177,7 +186,7 @@ function ProfileSection({ token, user, onUserUpdate }) {
 
           {/* Buttons */}
           <div className="flex flex-col gap-2">
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarFile} />
+            <input ref={fileRef} type="file" accept={AVATAR_TYPES.join(',')} className="hidden" onChange={handleAvatarFile} />
             <button
               type="button"
               disabled={avatarLoading}
@@ -196,7 +205,7 @@ function ProfileSection({ token, user, onUserUpdate }) {
                 Eliminar foto
               </button>
             )}
-            <p className="text-[#3F3F46] text-xs">JPG, PNG o GIF · máx 2 MB</p>
+            <p className="text-[#3F3F46] text-xs">JPG, PNG o WebP · máx 2 MB</p>
           </div>
         </div>
       </Section>
@@ -317,6 +326,7 @@ function BannerPickerModal({ onSelect, onClose }) {
   const allImgs = images ? [...(images.artworks ?? []), ...(images.screenshots ?? [])] : [];
 
   return (
+    <ModalPortal onClose={onClose} label="Elegir banner">
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(0,0,0,0.85)' }}
@@ -401,39 +411,9 @@ function BannerPickerModal({ onSelect, onClose }) {
                 <span className="text-white text-sm font-semibold">{selectedGame.name}</span>
               </div>
 
-              {/* Live preview + position slider */}
+              {/* Live preview: drag the image to place it (same value as the app: banner_position 0–100) */}
               {selectedUrl && (
-                <div className="flex flex-col gap-3">
-                  {/* Banner preview — matches DESKTOP profile banner (5.5 / 1 = 11/2) */}
-                  <div className="relative w-full rounded-xl overflow-hidden ring-1 ring-[#A855F7]/40" style={{ aspectRatio: '11 / 2' }}>
-                    <Image
-                      src={selectedUrl}
-                      alt="Preview banner"
-                      fill
-                      sizes="(max-width: 672px) 100vw, 672px"
-                      className="object-cover"
-                      style={{ objectPosition: `50% ${position}%` }}
-                    />
-                    <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent 0%, rgba(10,10,10,0.55) 100%)' }} />
-                    <span className="absolute bottom-2 left-3 text-white/50 text-[10px] font-mono select-none">Vista previa</span>
-                  </div>
-
-                  {/* Vertical position slider */}
-                  <div className="flex items-center gap-3">
-                    <span className="text-[#3F3F46] text-[11px] font-mono w-10 text-right flex-shrink-0">Arriba</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={position}
-                      onChange={(e) => setPosition(Number(e.target.value))}
-                      className="flex-1 h-1.5 rounded-full cursor-pointer accent-[#A855F7]"
-                      aria-label="Posición vertical del banner"
-                    />
-                    <span className="text-[#3F3F46] text-[11px] font-mono w-10 flex-shrink-0">Abajo</span>
-                  </div>
-                </div>
+                <BannerPositioner src={selectedUrl} position={position} onChange={setPosition} />
               )}
 
               {loadingImgs && (
@@ -494,6 +474,7 @@ function BannerPickerModal({ onSelect, onClose }) {
         )}
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -503,6 +484,8 @@ function BannerSection({ token, user, onUserUpdate }) {
   const [bannerPosition, setBannerPosition] = useState(user.banner_position ?? 50);
   const [showPicker,     setShowPicker]     = useState(false);
   const [saving,         setSaving]         = useState(false);
+  // "Ajustar posición": drag the current banner; null when not adjusting.
+  const [draftPosition,  setDraftPosition]  = useState(null);
 
   async function save(url, position = 50) {
     setSaving(true);
@@ -513,13 +496,15 @@ function BannerSection({ token, user, onUserUpdate }) {
         body:    JSON.stringify({ banner_url: url, banner_position: url ? position : 50 }),
       });
       const data = await res.json();
-      if (!res.ok) { addToast(data.error ?? 'Error al guardar el banner', 'error'); return; }
+      if (!res.ok) { addToast(apiErrorMessage(data, 'Error al guardar el banner'), 'error'); return false; }
       setBannerUrl(url);
       setBannerPosition(url ? position : 50);
       onUserUpdate({ banner_url: url, banner_position: url ? position : 50 });
       addToast(url ? 'Banner actualizado' : 'Banner eliminado');
+      return true;
     } catch {
       addToast('Error de conexión', 'error');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -527,7 +512,35 @@ function BannerSection({ token, user, onUserUpdate }) {
 
   return (
     <Section title="Banner de perfil" subtitle="Elige una imagen de un videojuego como banner en tu perfil.">
-      {/* Preview */}
+      {/* Preview (draggable while adjusting the position) */}
+      {draftPosition !== null && bannerUrl ? (
+        <div className="flex flex-col gap-3">
+          <BannerPositioner
+            src={bannerUrl.replace('/t_1080p/', '/t_original/')}
+            position={draftPosition}
+            onChange={setDraftPosition}
+            sizes="(max-width: 1024px) 100vw, 672px"
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={async () => { if (await save(bannerUrl, draftPosition)) setDraftPosition(null); }}
+              className="px-4 py-2 rounded-xl bg-[#A855F7] text-[#0A0A0A] text-sm font-semibold hover:bg-[#9333EA] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {saving ? 'Guardando...' : 'Guardar posición'}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setDraftPosition(null)}
+              className="px-4 py-2 rounded-xl border border-[#1A1A1A] text-[#71717A] text-sm hover:text-white transition-colors cursor-pointer"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="relative h-[110px] w-full rounded-xl overflow-hidden bg-[#0A0A0A]">
         <Image
           src={(bannerUrl || '/images/1.png').replace('/t_1080p/', '/t_original/')}
@@ -542,6 +555,7 @@ function BannerSection({ token, user, onUserUpdate }) {
           <span className="absolute bottom-2 left-3 text-[#3F3F46] text-[11px] font-mono">Banner por defecto</span>
         )}
       </div>
+      )}
 
       {/* Action buttons */}
       <div className="flex flex-wrap gap-2">
@@ -553,6 +567,16 @@ function BannerSection({ token, user, onUserUpdate }) {
         >
           Cambiar banner
         </button>
+        {bannerUrl && draftPosition === null && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setDraftPosition(bannerPosition)}
+            className="px-4 py-2 rounded-xl border border-[#3F3F46] text-white text-sm font-semibold hover:border-[#A855F7] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Ajustar posición
+          </button>
+        )}
         {bannerUrl && (
           <button
             type="button"
@@ -751,11 +775,14 @@ function PasswordSection({ token, onToken }) {
 
 // ── Email section ──────────────────────────────────────────────────────────────
 
-function EmailSection({ token, currentEmail }) {
+function EmailSection({ token, currentEmail, pendingEmail: initialPending }) {
   const { addToast } = useToast();
   const [form,   setForm]   = useState({ new_email: '', password: '' });
   const [saving, setSaving] = useState(false);
   const [error,  setError]  = useState(null);
+  // The address waiting for confirmation (from /me, or the one just requested).
+  const [requestedEmail, setPendingEmail] = useState(null);
+  const pendingEmail = requestedEmail ?? initialPending ?? null;
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -773,9 +800,13 @@ function EmailSection({ token, currentEmail }) {
         body:    JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'Error al actualizar el correo'); }
+      if (!res.ok) { setError(apiErrorMessage(data, 'Error al actualizar el correo')); }
       // The email only changes once the link sent to the new address is opened.
-      else { setForm({ new_email: '', password: '' }); addToast(data.message ?? 'Te hemos enviado un enlace a tu nuevo email para confirmar el cambio.'); }
+      else {
+        setForm({ new_email: '', password: '' });
+        setPendingEmail(data.pending_email ?? form.new_email);
+        addToast(data.message ?? 'Te hemos enviado un enlace a tu nuevo email para confirmar el cambio.');
+      }
     } catch {
       setError('Error de conexión');
     } finally {
@@ -784,7 +815,18 @@ function EmailSection({ token, currentEmail }) {
   }
 
   return (
-    <Section title="Cambiar correo electrónico" subtitle={`Correo actual: ${currentEmail}`}>
+    <Section title="Cambiar correo electrónico" subtitle="Te enviaremos un enlace al nuevo correo para confirmar el cambio.">
+      <div className="flex flex-col gap-2">
+        <p className="text-sm text-[#9CA3AF]">
+          Email actual: <span className="text-white font-medium break-all">{currentEmail}</span>
+        </p>
+        {pendingEmail && pendingEmail.toLowerCase() !== currentEmail?.toLowerCase() && (
+          <p className="text-sm rounded-xl border border-yellow-700/50 bg-yellow-900/10 text-yellow-300 px-3 py-2">
+            Pendiente de confirmar: <span className="font-medium break-all">{pendingEmail}</span>. Abre el enlace que te
+            hemos enviado a esa dirección (caduca en 24 horas).
+          </p>
+        )}
+      </div>
       <form onSubmit={handleSubmit} autoComplete="off" className="flex flex-col gap-5">
         <div>
           <label className="block text-[#71717A] text-xs font-mono uppercase tracking-wider mb-2">Nuevo correo</label>
@@ -924,7 +966,7 @@ function NotificationsSection({ token }) {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body:    JSON.stringify(next),
       });
-      if (!res.ok) { setPrefs(prefs); addToast('Error al guardar la preferencia', 'error'); }
+      if (!res.ok) { setPrefs(prefs); addToast(apiErrorMessage(await readJson(res), 'Error al guardar la preferencia'), 'error'); }
     } catch {
       setPrefs(prefs);
       addToast('Error de conexión', 'error');
@@ -978,7 +1020,7 @@ function DataExportSection({ token }) {
     setLoading(true);
     try {
       const res = await fetch('/api/users/export-data', { headers: { Authorization: `Bearer ${token}` } });
-      if (!res.ok) { addToast('Error al exportar los datos', 'error'); return; }
+      if (!res.ok) { addToast(apiErrorMessage(await readJson(res), 'Error al exportar los datos'), 'error'); return; }
       const blob  = await res.blob();
       const cd    = res.headers.get('content-disposition') ?? '';
       const match = cd.match(/filename="([^"]+)"/);
@@ -1117,6 +1159,7 @@ function DangerSection({ token, username, onLogout, onToken }) {
       </Section>
 
       {logoutAllOpen && (
+        <ModalPortal onClose={() => { if (!loggingOutAll) setLogoutAllOpen(false); }} label="Cerrar sesión en todos los dispositivos">
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}
@@ -1148,9 +1191,11 @@ function DangerSection({ token, username, onLogout, onToken }) {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {showModal && (
+        <ModalPortal onClose={closeModal} label="Eliminar cuenta">
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ backgroundColor: 'rgba(0,0,0,0.85)' }}
@@ -1228,6 +1273,7 @@ function DangerSection({ token, username, onLogout, onToken }) {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </>
   );
@@ -1351,6 +1397,7 @@ function SettingsContent() {
                 <EmailSection
                   token={token}
                   currentEmail={user?.email ?? ''}
+                  pendingEmail={user?.pending_email ?? null}
                 />
                 <PasswordSection token={token} onToken={setToken} />
               </>

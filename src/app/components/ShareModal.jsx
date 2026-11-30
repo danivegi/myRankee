@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import ModalPortal from '@/app/components/ModalPortal';
+import { formatScore } from '@/lib/format-score';
 import { toPng } from 'html-to-image';
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
@@ -133,7 +135,7 @@ function GameShareCard({ gameName, gameCover, gameYear, gameGenre, gameSummary, 
               <div style={{ display: 'flex', gap: 3, marginBottom: 8 }}>{stars}</div>
               <div>
                 <span style={{ color: '#A855F7', fontSize: 36, fontWeight: 900, lineHeight: 1 }}>
-                  {communityAvg.toFixed(1)}
+                  {formatScore(communityAvg)}
                 </span>
                 <span style={{ color: '#71717A', fontSize: 16, fontWeight: 400 }}> / 5</span>
               </div>
@@ -254,7 +256,7 @@ function ShareCard({ gameName, gameCover, gameYear, gameGenre, userScore, review
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 12 }}>
               <div style={{ display: 'flex', gap: 3 }}>{stars}</div>
               <span style={{ color: '#A855F7', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>
-                {Number(userScore).toFixed(1)}
+                {formatScore(userScore)}
                 <span style={{ color: '#71717A', fontSize: 14, fontWeight: 400 }}> / 5</span>
               </span>
             </div>
@@ -321,6 +323,9 @@ export default function ShareModal({
   reviewContent,
   username,
   reviewId,
+  // The shared rating/review is the viewer's own: first person ("Acabo de puntuar…"). Otherwise the
+  // text speaks about @username in the third person.
+  isOwn = false,
   onClose,
 }) {
   const [activeTab,      setActiveTab]      = useState('Tarjeta');
@@ -338,14 +343,18 @@ export default function ShareModal({
   const shareText = isGame
     ? [
         communityStats?.total_ratings > 0
-          ? `${gameName} tiene una puntuación media de ${communityStats.avg_score?.toFixed(1)}/5 en myRankee según ${communityStats.total_ratings} ${communityStats.total_ratings === 1 ? 'puntuación' : 'puntuaciones'}.`
+          ? `${gameName} tiene una puntuación media de ${formatScore(communityStats.avg_score)}/5 en myRankee según ${communityStats.total_ratings} ${communityStats.total_ratings === 1 ? 'puntuación' : 'puntuaciones'}.`
           : `Descubre ${gameName ?? 'este juego'} en myRankee.`,
         `Ver más: ${shareUrl}`,
       ].filter(Boolean).join('\n')
     : [
-        `Acabo de puntuar ${gameName ?? 'este juego'} en myRankee${userScore != null ? ` con ${userScore}⭐` : ''}.`,
+        isOwn || !username
+          ? `Acabo de puntuar ${gameName ?? 'este juego'} en myRankee${userScore != null ? ` con un ${formatScore(userScore)}⭐` : ''}.`
+          : `@${username} ha puntuado ${gameName ?? 'este juego'}${userScore != null ? ` con un ${formatScore(userScore)}⭐` : ''} en myRankee.`,
         reviewContent ? `"${reviewContent.slice(0, 120)}${reviewContent.length > 120 ? '…' : ''}"` : null,
-        `Mira mi reseña: ${shareUrl}`,
+        reviewContent
+          ? `${isOwn || !username ? 'Mira mi reseña' : 'Lee su reseña'}: ${shareUrl}`
+          : `Míralo en myRankee: ${shareUrl}`,
       ].filter(Boolean).join('\n');
 
   // Reset generated PNG and stats when game changes
@@ -468,6 +477,9 @@ export default function ShareModal({
   return (
     <>
       {/* Hidden card for image capture — cover proxied through our API to avoid CORS */}
+      {/* Backdrop */}
+      <ModalPortal onClose={onClose} label="Compartir">
+      {/* Off-screen card captured to PNG (inside the portal too, away from the card that opened it) */}
       <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex: -1, pointerEvents: 'none' }}>
         {isGame ? (
           <GameShareCard
@@ -495,19 +507,25 @@ export default function ShareModal({
         )}
       </div>
 
-      {/* Backdrop */}
       <div
         className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-fade-in"
         style={{ backgroundColor: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(4px)' }}
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
         <div
-          className="modal-scale-in w-full max-w-md rounded-2xl border border-[#1A1A1A] flex flex-col overflow-hidden shadow-2xl"
-          style={{ backgroundColor: '#111111', maxHeight: '90vh' }}
+          // Fits the visible viewport (dvh: mobile browser bars), the body below scrolls inside.
+          className="modal-scale-in w-full max-w-md rounded-2xl border border-[#1A1A1A] flex flex-col overflow-hidden shadow-2xl [max-height:90vh] supports-[height:100dvh]:[max-height:calc(100dvh-2rem)]"
+          style={{ backgroundColor: '#111111' }}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-[#1A1A1A] flex-shrink-0">
-            <h2 className="text-white font-semibold text-sm">Comparte tu puntuación</h2>
+            <h2 className="text-white font-semibold text-sm truncate pr-3">
+              {isGame
+                ? 'Compartir este juego'
+                : isOwn || !username
+                  ? 'Comparte tu puntuación'
+                  : `Compartir la puntuación de @${username}`}
+            </h2>
             <button onClick={onClose} className="text-[#71717A] hover:text-white transition-colors cursor-pointer">
               <IconClose />
             </button>
@@ -654,6 +672,7 @@ export default function ShareModal({
           </div>
         </div>
       </div>
+      </ModalPortal>
     </>
   );
 }

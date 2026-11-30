@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { apiErrorMessage, readJson } from '@/lib/api-error';
+import { useToast } from '@/app/components/ToastProvider';
 import { useRouter } from 'next/navigation';
 import { Anton, Inter } from 'next/font/google';
 import Image from 'next/image';
@@ -90,6 +92,7 @@ function IconFlag({ size = 13 }) {
 }
 
 function FeedCard({ item, token, currentUser }) {
+  const { addToast } = useToast();
   const [liked,         setLiked]        = useState(item.viewer_liked ?? false);
   const [likesCount,    setLikesCount]   = useState(item.likes_count ?? 0);
   const [liking,        setLiking]       = useState(false);
@@ -109,11 +112,15 @@ function FeedCard({ item, token, currentUser }) {
         method:  'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
+      const data = await readJson(res);
       if (res.ok) {
-        const data = await res.json();
         setLiked(data.liked);
         setLikesCount(data.likes_count);
+      } else {
+        addToast(apiErrorMessage(data, 'No se ha podido dar me gusta'), 'error');
       }
+    } catch {
+      addToast('Error de conexión', 'error');
     } finally {
       setLiking(false);
     }
@@ -236,6 +243,7 @@ function FeedCard({ item, token, currentUser }) {
           reviewContent={item.metadata?.content ?? null}
           username={item.user.username}
           reviewId={item.review_id}
+          isOwn={!!currentUser && currentUser.username === item.user.username}
           onClose={() => setShareOpen(false)}
         />
       )}
@@ -283,6 +291,7 @@ function TrendingSidebar({ items }) {
 // ── Sidebar: suggestions ──────────────────────────────────────────────────────
 
 function SuggestionsSidebar({ initialItems, token }) {
+  const { addToast } = useToast();
   const [items, setItems] = useState(initialItems);
 
   useEffect(() => { setItems(initialItems); }, [initialItems]);
@@ -296,8 +305,12 @@ function SuggestionsSidebar({ initialItems, token }) {
       });
       if (res.ok) {
         setItems((prev) => prev.filter((u) => u.username !== username));
+      } else {
+        addToast(apiErrorMessage(await readJson(res), 'No se ha podido seguir a este usuario'), 'error');
       }
-    } catch { /* non-fatal */ }
+    } catch {
+      addToast('Error de conexión', 'error');
+    }
   }
 
   if (!items.length) return null;
@@ -333,6 +346,7 @@ function SuggestionsSidebar({ initialItems, token }) {
 // ── Mobile: suggestions carousel ─────────────────────────────────────────────
 
 function MobileSuggestionsBlock({ initialItems, token }) {
+  const { addToast } = useToast();
   const [items, setItems] = useState(initialItems);
   useEffect(() => { setItems(initialItems); }, [initialItems]);
 
@@ -344,7 +358,10 @@ function MobileSuggestionsBlock({ initialItems, token }) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) setItems((prev) => prev.filter((u) => u.username !== username));
-    } catch { /* non-fatal */ }
+      else addToast(apiErrorMessage(await readJson(res), 'No se ha podido seguir a este usuario'), 'error');
+    } catch {
+      addToast('Error de conexión', 'error');
+    }
   }
 
   if (!items.length) return null;

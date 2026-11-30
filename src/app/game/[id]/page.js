@@ -1,4 +1,6 @@
 import { cache } from 'react';
+import pool from '@/lib/db';
+import { formatScore } from '@/lib/format-score';
 import { Anton, Inter } from 'next/font/google';
 import Image from 'next/image';
 import Navbar from '@/app/components/Navbar';
@@ -67,6 +69,22 @@ const fetchGame = cache(async (id) => {
   );
 });
 
+/** The score @ref gave this game (shared links carry ?ref=@username), or null. */
+async function refScore(ref, gameId) {
+  const m = /^@?([A-Za-z0-9_.-]{1,40})$/.exec(ref ?? '');
+  if (!m || !/^\d+$/.test(String(gameId))) return null;
+  try {
+    const res = await pool.query(
+      `SELECT r.score FROM ratings r JOIN users u ON u.id = r.user_id
+       WHERE lower(u.username) = lower($1) AND r.igdb_game_id = $2`,
+      [m[1], gameId]
+    );
+    return res.rows[0]?.score ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({ params, searchParams }) {
   const { id } = await params;
   const ref = (await searchParams)?.ref ?? null; // e.g. "@username"
@@ -77,8 +95,10 @@ export async function generateMetadata({ params, searchParams }) {
     const cover = coverUrl(g.cover?.image_id, 'cover_big_2x');
 
     const baseDesc = g.summary ? g.summary.slice(0, 120) : 'Descubre más sobre este juego en myRankee.';
+    // Third person (the link is someone else's share), with their score in Spanish format ("4,5").
+    const score = ref ? await refScore(ref, id) : null;
     const description = ref
-      ? `${ref} ha puntuado ${g.name} en myRankee. ${baseDesc}`
+      ? `${ref} ha puntuado ${g.name}${score != null ? ` con un ${formatScore(score)}` : ''} en myRankee. ${baseDesc}`
       : baseDesc;
     const ogTitle = ref
       ? `${ref} recomienda ${g.name} — myRankee`
