@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { formatScore } from '@/lib/format-score';
 import Image from 'next/image';
 import IgdbImage from '@/app/components/IgdbImage';
@@ -9,6 +11,21 @@ import { Anton } from 'next/font/google';
 import Navbar from './components/Navbar';
 
 const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
+
+// The game page's rating modal, loaded only when someone presses "Puntuar".
+const QuickRateModal = dynamic(() => import('./components/QuickRateModal'), { ssr: false });
+
+// Browser-only values read during render (the page is static: no useSearchParams, which would make the
+// whole home render on the client). They don't change while the page is open, hence no subscription.
+function subscribeNothing() { return () => {}; }
+// ?rate=<id>: "Puntuar" while signed out goes to /login?next=/?rate=<id>, and back here the modal opens.
+function readRateParam() {
+  const v = new URLSearchParams(window.location.search).get('rate');
+  return v && /^\d+$/.test(v) ? v : null;
+}
+function readSignedIn() {
+  try { return !!localStorage.getItem('token'); } catch { return false; }
+}
 
 // ── Stars ──────────────────────────────────────────────────────────────────────
 
@@ -63,18 +80,21 @@ function HeroSkeleton() {
 
 // ── Hero Content ───────────────────────────────────────────────────────────────
 
-function HeroContent({ featured }) {
+// `active`: the visible slide. Hidden slides keep their layout (see FeaturedCarousel) but their title
+// isn't an <h1>, so the page has a single main heading.
+function HeroContent({ featured, active = true, onRate }) {
+  const Title = active ? 'h1' : 'p';
   return (
     <>
       <span className="inline-flex items-center gap-1.5 text-[#A855F7] text-[11px] font-bold tracking-[0.2em] uppercase mb-3 md:mb-4">
         <span>✦</span> Destacados de la semana
       </span>
-      <h1
+      <Title
         className={`${anton.className} text-white leading-none mb-4`}
         style={{ fontSize: 'clamp(2rem, 4.5vw, 4.2rem)', maxWidth: '560px' }}
       >
         {featured.name}
-      </h1>
+      </Title>
       {featured.genres?.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-4">
           {featured.genres.slice(0, 3).map(g => (
@@ -106,12 +126,13 @@ function HeroContent({ featured }) {
         >
           Ver ficha
         </Link>
-        <Link
-          href={`/game/${featured.id}`}
-          className="px-6 py-3 rounded-full border border-[#3F3F46] text-[#A1A1AA] font-semibold text-sm hover:border-[#A855F7] hover:text-[#A855F7] transition-colors"
+        <button
+          type="button"
+          onClick={() => onRate(featured.id)}
+          className="px-6 py-3 rounded-full border border-[#3F3F46] text-[#A1A1AA] font-semibold text-sm hover:border-[#A855F7] hover:text-[#A855F7] transition-colors cursor-pointer"
         >
           Puntuar
-        </Link>
+        </button>
       </div>
     </>
   );
@@ -119,7 +140,7 @@ function HeroContent({ featured }) {
 
 // ── Featured Carousel ─────────────────────────────────────────────────────────
 
-function FeaturedCarousel({ slides, loading, fromServer }) {
+function FeaturedCarousel({ slides, loading, fromServer, onRate }) {
   const [idx,    setIdx]    = useState(0);
   const [paused, setPaused] = useState(false);
   // Slides whose image has been requested. Only the visible slide's image loads at first; the next one
@@ -207,7 +228,23 @@ function FeaturedCarousel({ slides, loading, fromServer }) {
         {loading ? (
           <HeroSkeleton />
         ) : current ? (
-          <HeroContent key={current.id} featured={current} />
+          // Every slide's text is laid out in the same grid cell and only the active one is visible, so the
+          // hero is as tall as the tallest slide from the first paint and never changes height. Otherwise
+          // autoplay to a taller slide grew the section (layout shift below it) and made that slide's image
+          // a LARGER LCP element than the first one — painted 5 s later and missing from the HTML.
+          <div className="grid">
+            {slides.map((slide, i) => (
+              <div
+                key={slide.id}
+                className="[grid-area:1/1] self-end md:self-center"
+                style={i === idx ? undefined : { visibility: 'hidden' }}
+                aria-hidden={i === idx ? undefined : true}
+                inert={i !== idx}
+              >
+                <HeroContent featured={slide} active={i === idx} onRate={onRate} />
+              </div>
+            ))}
+          </div>
         ) : (
           <>
             <span className="inline-block text-[#A855F7] text-[11px] font-bold tracking-[0.2em] uppercase mb-3">
@@ -496,6 +533,36 @@ export default function HomeClient({ initialFeatured = null }) {
   const [reviews,        setReviews]        = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
 
+  // "Puntuar" in the hero: the rating modal right here (signed in) or login and back (signed out).
+  const router      = useRouter();
+  const rateFromUrl = useSyncExternalStore(subscribeNothing, readRateParam, () => null);
+  const signedIn    = useSyncExternalStore(subscribeNothing, readSignedIn, () => false);
+  const [rateId,      setRateId]      = useState(null);
+  const [urlRateDone, setUrlRateDone] = useState(false);
+  const ratingGameId = rateId ?? (!urlRateDone && signedIn ? rateFromUrl : null);
+
+  function loginToRate(gameId) {
+    router.push(`/login?next=${encodeURIComponent(`/?rate=${gameId}`)}`);
+  }
+
+  function handleRate(gameId) {
+    if (!readSignedIn()) { loginToRate(gameId); return; }
+    setRateId(String(gameId));
+  }
+
+  function closeRating() {
+    setRateId(null);
+    setUrlRateDone(true);
+    // Drop ?rate= so a reload or "back" doesn't open the modal again.
+    if (rateFromUrl) window.history.replaceState(window.history.state, '', window.location.pathname);
+  }
+
+  function handleSessionExpired() {
+    const gameId = ratingGameId;
+    closeRating();
+    loginToRate(gameId);
+  }
+
   useEffect(() => {
     setMounted(true);
 
@@ -543,7 +610,7 @@ export default function HomeClient({ initialFeatured = null }) {
     <div className="min-h-screen bg-[#0A0A0A]">
       <Navbar />
 
-      <FeaturedCarousel slides={featured} loading={featuredLoading} fromServer={!!initialFeatured} />
+      <FeaturedCarousel slides={featured} loading={featuredLoading} fromServer={!!initialFeatured} onRate={handleRate} />
 
       {/* ── Mejor puntuados ──────────────────────────────────────────────────── */}
       <Section title="Mejor puntuados por la comunidad" delay={0} mounted={mounted}>
@@ -705,6 +772,15 @@ export default function HomeClient({ initialFeatured = null }) {
           </p>
         )}
       </Section>
+
+      {ratingGameId && (
+        <QuickRateModal
+          key={ratingGameId}
+          gameId={ratingGameId}
+          onClose={closeRating}
+          onSessionExpired={handleSessionExpired}
+        />
+      )}
     </div>
   );
 }

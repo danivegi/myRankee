@@ -10,12 +10,10 @@ async function initialFeatured() {
   // `next build` prerenders this page: don't query the database, IGDB or DeepL from the build. The built
   // HTML falls back to fetching the slides on the client until the first background regeneration.
   if (process.env.NEXT_PHASE === 'phase-production-build') return null;
-  try {
-    const featured = await loadFeatured();
-    return featured.length ? featured : null;
-  } catch {
-    return null;
-  }
+  // At runtime a failure THROWS on purpose: a regeneration that errors leaves the previously cached page in
+  // place (the last good one, or at worst the build's), instead of caching a home without the hero for
+  // five minutes. loadFeatured itself throws rather than returning an empty list.
+  return loadFeatured();
 }
 
 export default async function HomePage() {

@@ -33,7 +33,9 @@
   keep them. Avatars / local images keep plain next/image. Only the LCP image gets `preload` (+ `fetchPriority="high"`).
 - Home (`page.js` server, ISR 5 min) renders the first featured slide in the HTML; `HomeClient` only loads the
   carousel image that's showing (+ the next one once the first has loaded). The build never queries the DB
-  (`NEXT_PHASE` guard).
+  (`NEXT_PHASE` guard). At runtime a featured failure THROWS (`loadFeatured` never returns/caches `[]`), so ISR keeps
+  the last good page. All slides' text is stacked in one grid cell: the hero's height must not depend on the active
+  slide, or autoplay makes a later (taller) slide's image the LCP element.
 - Profile (`user/[username]/page.js`): ISR (`revalidate = 60`, rendered on first visit, nothing at build). The public
   header, Top 5 and Juegos tab are in the HTML, from the same route handlers (anonymous); `ProfileClient` then
   refetches everything (fresh data + the viewer's own state). The page must not read the request (searchParams,
@@ -44,3 +46,12 @@
   dynamic because `?ref=` changes its share metadata. API responses must not use `no-store` (a page that fetched one
   is excluded too): personal/live responses use `NO_CACHE_HEADERS` from `src/lib/cache.js` (`private, no-cache`).
 - CSS is inlined (`experimental.inlineCss`). Fonts: Inter (body), Anton (titles), Geist Mono (`font-mono`).
+
+## Rating & sign-in flows
+
+- `RatingModal` (`src/app/components/RatingModal.jsx`) is the one "Puntuar juego" modal: the game page
+  (`GameInteractions`) and the home hero (`QuickRateModal`, which prefills it from `/api/ratings` + the first page of
+  `/api/reviews` → `viewer_review`) both use it.
+- `/login?next=<path>`: after signing in the login page goes to `next` when it's a same-site path (`safeNext`), else `/`.
+  The home's "Puntuar" while signed out sends `next=/?rate=<id>` and the home opens the modal on return (read with
+  `useSyncExternalStore`, never `useSearchParams`: the home is static), then drops `?rate`.

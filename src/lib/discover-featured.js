@@ -7,6 +7,7 @@ import { cached, TAGS, TTL } from '@/lib/cache';
 /**
  * Inicio "Destacados de la semana" (6 games). Shared by GET /api/discover/featured (app + web fallback)
  * and the home page, which renders the first slide on the server so its image is in the HTML.
+ * Throws when there's nothing to show (never cached; the previous list keeps being served).
  */
 
 function mapGame(g, stats) {
@@ -132,7 +133,10 @@ export const loadFeatured = cached(async () => {
     if (game) result.push(game);
   }
 
-  if (!result.length) return [];
+  // Nothing to show means IGDB and the database both failed (the queries above swallow their errors):
+  // throw instead of returning [], so the cache never stores an empty carousel — it keeps serving the
+  // last good list and tries again on the next request.
+  if (!result.length) throw new Error('discover-featured: no games (IGDB/database unavailable)');
 
   // Translate synopses to Spanish in parallel, falling back to original on failure
   const translations = await Promise.allSettled(

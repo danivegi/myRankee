@@ -10,6 +10,12 @@ import HCaptcha from '@hcaptcha/react-hcaptcha';
 const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
+/** Where to go after signing in: ?next= when it's a path on this site (never another origin), else Inicio. */
+function safeNext(next) {
+  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
+  return next;
+}
+
 export default function LoginPage() {
   const router       = useRouter();
   const searchParams = useSearchParams();
@@ -91,7 +97,7 @@ export default function LoginPage() {
       }
 
       localStorage.setItem('token', data.token);
-      router.push('/');
+      router.push(safeNext(searchParams.get('next')));
     } catch {
       setError('Error de conexión. Inténtalo de nuevo.');
     } finally {
