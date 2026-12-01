@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo, use } from 'react';
+import { BANNER_FADE } from '@/lib/banner-style';
 import ModalPortal from '@/app/components/ModalPortal';
 import { formatScore } from '@/lib/format-score';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
@@ -2213,8 +2214,9 @@ export default function UserProfilePage({ params }) {
       {/* ── Profile Header ── */}
       <div className="flex flex-col">
 
-        {/* Banner — mobile: 4/1, desktop (md+): 5.5/1 (= 11/2). Change here to retune both. */}
-        <div className="relative w-full overflow-hidden aspect-[4/1] md:aspect-[11/2]">
+        {/* Banner — phones 4:1 (like the app), desktop (md+) 9:2, capped at 360px on very wide screens.
+            Keep BANNER_DESKTOP_ASPECT (src/lib/banner-style.js) in sync for the Ajustes previews. */}
+        <div className="relative w-full overflow-hidden aspect-[4/1] md:aspect-[9/2] md:max-h-[360px]">
           <Image
             src={(profile.banner_url || '/images/1.png').replace('/t_1080p/', '/t_original/')}
             alt="Profile banner"
@@ -2225,7 +2227,7 @@ export default function UserProfilePage({ params }) {
             quality={90}
             priority
           />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent 0%, #0A0A0A 85%)' }} />
+          <div className="absolute inset-0 pointer-events-none" style={{ background: BANNER_FADE }} />
         </div>
 
         {/* Profile Info row */}

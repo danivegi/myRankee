@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import { BANNER_DESKTOP_ASPECT, BANNER_FADE } from '@/lib/banner-style';
 import ModalPortal from '@/app/components/ModalPortal';
 import BannerPositioner from '@/app/components/BannerPositioner';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
@@ -541,7 +542,7 @@ function BannerSection({ token, user, onUserUpdate }) {
           </div>
         </div>
       ) : (
-      <div className="relative h-[110px] w-full rounded-xl overflow-hidden bg-[#0A0A0A]">
+      <div className="relative w-full rounded-xl overflow-hidden bg-[#0A0A0A]" style={{ aspectRatio: BANNER_DESKTOP_ASPECT }}>
         <Image
           src={(bannerUrl || '/images/1.png').replace('/t_1080p/', '/t_original/')}
           alt="Banner actual"
@@ -550,7 +551,7 @@ function BannerSection({ token, user, onUserUpdate }) {
           className="object-cover"
           style={{ objectPosition: `50% ${bannerPosition}%` }}
         />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent 0%, rgba(10,10,10,0.75) 100%)' }} />
+        <div className="absolute inset-0 pointer-events-none" style={{ background: BANNER_FADE }} />
         {!bannerUrl && (
           <span className="absolute bottom-2 left-3 text-[#3F3F46] text-[11px] font-mono">Banner por defecto</span>
         )}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { BANNER_DESKTOP_ASPECT, BANNER_FADE } from '@/lib/banner-style';
 import Image from 'next/image';
 
 /**
@@ -12,7 +13,7 @@ import Image from 'next/image';
  * the image's real size and the frame's size, so what you see here is what the profile shows.
  * Mouse, touch and pen (Pointer Events); arrow keys move it too (Shift = bigger steps).
  */
-export default function BannerPositioner({ src, position, onChange, aspectRatio = '11 / 2', sizes, children }) {
+export default function BannerPositioner({ src, position, onChange, aspectRatio = BANNER_DESKTOP_ASPECT, sizes, children }) {
   const boxRef = useRef(null);
   const drag = useRef(null);
   const natural = useRef(null);
@@ -97,7 +98,8 @@ export default function BannerPositioner({ src, position, onChange, aspectRatio 
           setMovable(overflow() > 0);
         }}
       />
-      <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(to bottom, transparent 0%, rgba(10,10,10,0.55) 100%)' }} />
+      {/* Same fade as the profile, so the preview is what the profile shows. */}
+      <div className="absolute inset-0 pointer-events-none" style={{ background: BANNER_FADE }} />
       <span className="absolute bottom-2 left-3 text-white/70 text-[11px] font-mono pointer-events-none flex items-center gap-1.5">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <polyline points="8 6 12 2 16 6" /><line x1="12" y1="2" x2="12" y2="22" /><polyline points="8 18 12 22 16 18" />
