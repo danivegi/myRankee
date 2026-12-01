@@ -1,7 +1,6 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { blockedIdsFor } from '@/lib/blocks';
-import { ensureNotificationsTable } from '@/lib/init-notifications';
 import { queryIGDB } from '@/lib/igdb';
 
 export async function GET(request) {
@@ -9,7 +8,6 @@ export async function GET(request) {
   if (session.response) return session.response;
   const user = session.user;
 
-  await ensureNotificationsTable();
   const hidden = await blockedIdsFor(user.id);
 
   const res = await pool.query(
@@ -66,8 +64,6 @@ export async function PUT(request) {
   const session = await requireUser(request);
   if (session.response) return session.response;
   const user = session.user;
-
-  await ensureNotificationsTable();
 
   await pool.query(
     'UPDATE notifications SET read = TRUE WHERE user_id = $1',

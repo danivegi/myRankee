@@ -7,7 +7,7 @@ import { useToast } from '@/app/components/ToastProvider';
 import FollowToggleButton from '@/app/components/FollowToggleButton';
 import { useRouter } from 'next/navigation';
 import { Anton, Inter } from 'next/font/google';
-import Image from 'next/image';
+import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import Navbar from '@/app/components/Navbar';
 import Avatar from '@/app/components/Avatar';
@@ -152,7 +152,7 @@ function AddGameModal({ listId, onClose, onAdded, onRemoved, initialAddedIds = [
               >
                 <div className="relative w-10 h-14 rounded overflow-hidden bg-[#141414] flex-shrink-0">
                   {game.cover && (
-                    <Image src={game.cover} alt={game.name} fill className="object-cover" sizes="40px" />
+                    <IgdbImage src={game.cover} alt={game.name} fill className="object-cover" sizes="40px" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -712,7 +712,7 @@ export default function ListDetailPage({ params }) {
                 <Link href={`/game/${game.igdb_game_id}`} className="block">
                   <div className="relative rounded-lg overflow-hidden bg-[#141414] aspect-[3/4]">
                     {game.cover ? (
-                      <Image src={game.cover} alt={game.name} fill className="object-cover group-hover:scale-105 transition-transform" sizes="200px" />
+                      <IgdbImage src={game.cover} alt={game.name} fill className="object-cover group-hover:scale-105 transition-transform" sizes="200px" />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center">
                         <span className="text-[#71717A] text-xs">Sin imagen</span>

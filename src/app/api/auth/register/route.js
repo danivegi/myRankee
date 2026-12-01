@@ -2,8 +2,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import pool from '@/lib/db';
 import { checkPassword } from '@/lib/password';
-import { ensureAuthTables, logSecurityEvent } from '@/lib/init-auth';
-import { ensureReportsTables } from '@/lib/init-reports';
+import { logSecurityEvent } from '@/lib/init-auth';
 import { createDefaultNotificationPreferences } from '@/lib/init-notifications';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, userRegistrationSchema, validationErrorResponse } from '@/lib/validation';
@@ -42,8 +41,6 @@ function alreadyInUse(field) {
 
 export async function POST(request) {
   try {
-    await ensureAuthTables();
-    await ensureReportsTables();
 
     const ip = getIp(request);
     const rl = checkRateLimit(`auth:reg:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
@@ -114,9 +111,6 @@ export async function POST(request) {
     if (taken) return alreadyInUse(taken);
 
     const password_hash = await bcrypt.hash(password, 10);
-
-    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMP`);
-    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS age_confirmed BOOLEAN NOT NULL DEFAULT false`);
 
     let dbResult;
     try {

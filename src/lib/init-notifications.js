@@ -9,38 +9,12 @@ const DEFAULT_PREFERENCES = {
   list_likes:          true,
 };
 
-export async function ensureNotificationPreferencesTable() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS user_notification_preferences (
-      user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-      preferences JSONB   NOT NULL DEFAULT '{}',
-      updated_at  TIMESTAMPTZ DEFAULT NOW()
-    )
-  `);
-}
-
 export async function createDefaultNotificationPreferences(userId) {
-  await ensureNotificationPreferencesTable();
   await pool.query(`
     INSERT INTO user_notification_preferences (user_id, preferences, updated_at)
     VALUES ($1, $2, NOW())
     ON CONFLICT (user_id) DO NOTHING
   `, [userId, JSON.stringify(DEFAULT_PREFERENCES)]);
-}
-
-export async function ensureNotificationsTable() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS notifications (
-      id           SERIAL      PRIMARY KEY,
-      user_id      INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      from_user_id INTEGER     REFERENCES users(id) ON DELETE CASCADE,
-      type         VARCHAR(50) NOT NULL,
-      read         BOOLEAN     NOT NULL DEFAULT FALSE,
-      entity_id    INTEGER,
-      entity_name  TEXT,
-      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `);
 }
 
 const SYSTEM_TYPES = new Set(['warning', 'content_deleted', 'suspended', 'report_reviewed']);
@@ -82,8 +56,6 @@ export async function createNotification({ userId, fromUserId, type, entityId = 
     }
   }
 
-  await ensureNotificationsTable();
-
   if (TOGGLE_TYPES.has(type)) {
     // One notification per recipient + sender + type + target: don't add another if it's already
     // there (the existing one is left as is — no re-alert, its read state is kept).
@@ -119,7 +91,6 @@ export async function createNotification({ userId, fromUserId, type, entityId = 
  */
 export async function deleteToggleNotification({ userId, fromUserId, type, entityId = null }) {
   if (!TOGGLE_TYPES.has(type) || userId === fromUserId) return;
-  await ensureNotificationsTable();
   await pool.query(
     `DELETE FROM notifications
      WHERE user_id = $1::int AND from_user_id = $2::int AND type = $3::text

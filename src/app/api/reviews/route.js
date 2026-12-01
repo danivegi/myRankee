@@ -3,7 +3,6 @@ import pool from '@/lib/db';
 import { expireTags, TAGS } from '@/lib/cache';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
 import { blockedIdsFor } from '@/lib/blocks';
-import { ensureCommentsTables } from '@/lib/comments';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, reviewSchema, validationErrorResponse } from '@/lib/validation';
 import { sanitizeText } from '@/lib/sanitize';
@@ -71,8 +70,6 @@ export async function GET(request) {
   const rawCursor = sp.get('cursor');
   const cursor = rawCursor ? decodeCursor(rawCursor) : null;
   if (rawCursor && !cursor) return Response.json({ error: 'Cursor inválido' }, { status: 400 });
-
-  await ensureCommentsTables();
 
   const viewer = await optionalUser(request);
   const viewerUserId = viewer?.id ?? null;

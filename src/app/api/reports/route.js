@@ -1,13 +1,11 @@
 import { requireAdmin, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { ensureReportsTables } from '@/lib/init-reports';
 import { checkRateLimit, getIp, rateLimitResponse } from '@/lib/rate-limit';
 
 const VALID_TYPES   = new Set(['review', 'comment', 'list', 'user']);
 const VALID_REASONS = new Set(['spam', 'inappropriate', 'harassment', 'fake_info', 'copyright', 'other']);
 
 export async function POST(request) {
-  await ensureReportsTables();
 
   const session = await requireUser(request);
   if (session.response) return session.response;
@@ -68,7 +66,6 @@ export async function POST(request) {
 
 export async function GET(request) {
   try {
-    await ensureReportsTables();
 
     const session = await requireAdmin(request, 'No tienes permisos de administrador');
     if (session.response) return session.response;

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import ModalPortal from '@/app/components/ModalPortal';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Anton, Inter } from 'next/font/google';
-import Image from 'next/image';
+import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import Navbar from '@/app/components/Navbar';
 import Avatar from '@/app/components/Avatar';
@@ -39,7 +39,7 @@ function CoverCollage({ covers }) {
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="relative overflow-hidden bg-[#141414]" style={{ minWidth: 0, minHeight: 0 }}>
           {covers[i] && (
-            <Image src={covers[i]} alt="" fill className="object-cover" sizes="50vw" style={{ objectFit: 'cover' }} />
+            <IgdbImage src={covers[i]} alt="" fill className="object-cover" sizes="50vw" style={{ objectFit: 'cover' }} />
           )}
         </div>
       ))}

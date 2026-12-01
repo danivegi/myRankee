@@ -1,6 +1,5 @@
 import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { ensureFollowsTable } from '@/lib/init-follows';
 import { interactionBlockedResponse } from '@/lib/blocks';
 import { createNotification, deleteToggleNotification } from '@/lib/init-notifications';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
@@ -10,8 +9,6 @@ export async function GET(request, { params }) {
   const { username } = await params;
   const payload = await optionalUser(request);
   if (!payload) return Response.json({ is_following: false });
-
-  await ensureFollowsTable();
 
   const targetRes = await pool.query('SELECT id FROM users WHERE lower(username) = lower($1)', [username]);
   if (!targetRes.rows.length) return Response.json({ error: 'Not found' }, { status: 404 });
@@ -33,7 +30,6 @@ export async function POST(request, { params }) {
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   try {
-    await ensureFollowsTable();
 
     const targetRes = await pool.query('SELECT id, username FROM users WHERE lower(username) = lower($1)', [username]);
     if (!targetRes.rows.length)

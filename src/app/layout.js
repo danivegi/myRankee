@@ -1,15 +1,13 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "./components/ToastProvider";
 import CookieBanner from "./components/CookieBanner";
 import ConditionalFooter from "./components/ConditionalFooter";
 import AnalyticsProvider from "./components/AnalyticsProvider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
+// Geist Mono is the `font-mono` face (labels, years, tags). Body text is Inter (each page's inter.className)
+// and titles Anton; Geist Sans was loaded and preloaded on every page but never rendered (body uses its own
+// font-family), so it's gone.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -73,7 +71,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistMono.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
     >
       <body className="min-h-full flex flex-col">

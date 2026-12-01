@@ -9,22 +9,10 @@ const DEFAULTS = {
   list_likes:          true,
 };
 
-async function ensureTable() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS user_notification_preferences (
-      user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-      preferences JSONB   NOT NULL DEFAULT '{}',
-      updated_at  TIMESTAMPTZ DEFAULT NOW()
-    )
-  `);
-}
-
 export async function GET(request) {
   const session = await requireUser(request);
   if (session.response) return session.response;
   const user = session.user;
-
-  await ensureTable();
 
   const res = await pool.query(
     'SELECT preferences FROM user_notification_preferences WHERE user_id = $1',
@@ -41,8 +29,6 @@ export async function PUT(request) {
   const session = await requireUser(request);
   if (session.response) return session.response;
   const user = session.user;
-
-  await ensureTable();
 
   const body = await request.json().catch(() => ({}));
 

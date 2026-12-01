@@ -1,9 +1,8 @@
 import pool from '@/lib/db';
-import { ensureAuthTables, logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/init-auth';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 
 export async function GET(request) {
-  await ensureAuthTables();
 
   const ip = getIp(request);
   const rl = checkRateLimit(`auth:verify:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);

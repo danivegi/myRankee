@@ -1,6 +1,5 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { ensureBlocksTable } from '@/lib/blocks';
 import { checkRateLimit, rateLimitResponse, writeLimitKey } from '@/lib/rate-limit';
 
 // Blocking rewrites follows and notifications: 30 block/unblock requests per user per hour.
@@ -22,7 +21,6 @@ async function resolve(request, params) {
   const them = Number(target.rows[0].id);
   if (me === them) return { error: Response.json({ error: 'No puedes bloquearte a ti mismo' }, { status: 400 }) };
 
-  await ensureBlocksTable();
   return { me, them };
 }
 

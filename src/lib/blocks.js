@@ -11,37 +11,12 @@ import pool from './db';
  * - Existing likes and comments stay (aggregates and counts don't change); a removed like is allowed.
  */
 
-let ready = false;
-
-/** Same SQL as the migration run in Supabase (kept here like the other ensure* helpers). */
-export async function ensureBlocksTable() {
-  if (ready) return;
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS user_blocks (
-        blocker_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        PRIMARY KEY (blocker_id, blocked_id),
-        CONSTRAINT user_blocks_no_self CHECK (blocker_id <> blocked_id)
-      )
-    `);
-    await pool.query(
-      'CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked ON user_blocks (blocked_id, blocker_id)'
-    );
-    ready = true;
-  } catch (e) {
-    console.error('ensureBlocksTable:', e.message);
-  }
-}
-
 /**
  * Ids of the users `viewerId` blocked (whose content the viewer doesn't see). Empty for anonymous
  * viewers. Use in SQL as `col <> ALL($n::int[])` (an empty array filters nothing).
  */
 export async function blockedIdsFor(viewerId) {
   if (viewerId == null) return [];
-  await ensureBlocksTable();
   try {
     const res = await pool.query('SELECT blocked_id FROM user_blocks WHERE blocker_id = $1', [viewerId]);
     return res.rows.map((r) => r.blocked_id);
@@ -53,7 +28,6 @@ export async function blockedIdsFor(viewerId) {
 /** Block state between two users: { byA: A blocked B, byB: B blocked A }. */
 export async function blockState(a, b) {
   if (a == null || b == null || Number(a) === Number(b)) return { byA: false, byB: false };
-  await ensureBlocksTable();
   const res = await pool.query(
     `SELECT blocker_id FROM user_blocks
      WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)`,

@@ -1,7 +1,6 @@
 import { requireAdmin } from '@/lib/auth';
 import pool from '@/lib/db';
 import { expireTags, TAGS } from '@/lib/cache';
-import { ensureReportsTables } from '@/lib/init-reports';
 import { createNotification } from '@/lib/init-notifications';
 
 const VALID_ACTIONS = new Set(['dismiss', 'warn', 'delete_content', 'suspend_user']);
@@ -34,7 +33,6 @@ const TARGET_TEXT = {
 };
 
 export async function PUT(request, { params }) {
-  await ensureReportsTables();
 
   const session = await requireAdmin(request, 'Acceso denegado');
   if (session.response) return session.response;

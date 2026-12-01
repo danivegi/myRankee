@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import pool from '@/lib/db';
-import { ensureAuthTables, logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/init-auth';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 
 const INVALID = { error: 'Enlace inválido o ya utilizado' };
@@ -16,7 +16,6 @@ const INVALID = { error: 'Enlace inválido o ya utilizado' };
  * 409 {error}                                → the address was taken by another account meanwhile
  */
 export async function POST(request) {
-  await ensureAuthTables();
 
   const ip = getIp(request);
   const rl = checkRateLimit(`auth:email-change:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);

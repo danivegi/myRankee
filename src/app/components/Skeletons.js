@@ -64,8 +64,9 @@ export function ReviewCardSkeleton() {
 export function ProfileSkeleton() {
   return (
     <div className="min-h-screen bg-[#0A0A0A] w-full">
-      <Bone className="h-[200px] w-full rounded-none" />
-      <div className="flex items-center gap-6 px-12 py-6">
+      {/* Same box as the profile banner (4:1 phones, 9:2 desktop) so nothing jumps when it renders */}
+      <Bone className="w-full rounded-none aspect-[4/1] md:aspect-[9/2] md:max-h-[360px]" />
+      <div className="flex flex-wrap items-center gap-4 md:gap-6 px-4 md:px-12 py-6">
         <Bone
           className="w-24 h-24 rounded-full flex-shrink-0"
           style={{ marginTop: '-48px' }}
@@ -75,7 +76,7 @@ export function ProfileSkeleton() {
           <Bone className="h-4 w-32" />
           <Bone className="h-4 w-64" />
         </div>
-        <div className="flex gap-8">
+        <div className="flex gap-4 sm:gap-8">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="flex flex-col items-center gap-1">
               <Bone className="h-7 w-10" />
@@ -84,7 +85,7 @@ export function ProfileSkeleton() {
           ))}
         </div>
       </div>
-      <div className="px-12">
+      <div className="px-4 md:px-12">
         {[0, 1, 2].map((i) => (
           <ReviewCardSkeleton key={i} />
         ))}

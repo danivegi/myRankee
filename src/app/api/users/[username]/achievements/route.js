@@ -1,6 +1,5 @@
 import { optionalUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { ensureAchievementsTable } from '@/lib/achievements';
 
 export async function GET(request, { params }) {
   const { username } = await params;
@@ -13,7 +12,6 @@ export async function GET(request, { params }) {
   const isOwner = viewerId === targetId;
 
   try {
-    await ensureAchievementsTable();
 
     const [allAch, unlockedRes, ratRes, revRes, folRes, listRes, likeRes, backRes] = await Promise.all([
       pool.query(

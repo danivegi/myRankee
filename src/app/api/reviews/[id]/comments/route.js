@@ -1,6 +1,5 @@
 import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { ensureCommentsTables } from '@/lib/comments';
 import { blockedIdsFor, interactionBlockedResponse } from '@/lib/blocks';
 import { createNotification } from '@/lib/init-notifications';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
@@ -28,8 +27,6 @@ export async function GET(request, { params }) {
   const rawCursor = sp.get('cursor');
   const cursor = rawCursor ? decodeCursor(rawCursor) : null;
   if (rawCursor && !cursor) return Response.json({ error: 'Cursor inválido' }, { status: 400 });
-
-  await ensureCommentsTables();
 
   // Comments by users the viewer blocked aren't shown to the viewer (optional token).
   const hidden = await blockedIdsFor((await optionalUser(request))?.id ?? null);
@@ -87,8 +84,6 @@ export async function POST(request, { params }) {
   if (!ok) return validationErrorResponse(errors);
 
   const safeContent = sanitizeText(data.content);
-
-  await ensureCommentsTables();
 
   const reviewRes = await pool.query(
     'SELECT id, user_id, igdb_game_id FROM reviews WHERE id = $1',

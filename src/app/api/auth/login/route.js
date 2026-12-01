@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
-import { ensureTokenVersionColumn, signToken } from '@/lib/auth';
+import { signToken } from '@/lib/auth';
 import pool from '@/lib/db';
-import { ensureAuthTables, logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/init-auth';
 import { validate, userLoginSchema, validationErrorResponse } from '@/lib/validation';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { sanitizeUser } from '@/lib/sanitize';
@@ -10,7 +10,6 @@ import { verifyCaptcha } from '@/lib/captcha';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request) {
-  await ensureAuthTables();
 
   const ip = getIp(request);
   const rl = checkRateLimit(`auth:login:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
@@ -88,7 +87,6 @@ export async function POST(request) {
   }
 
   // Look up by email or username
-  await ensureTokenVersionColumn();
   const result = await pool.query(
     `SELECT id, nombre, apellido, username, email, password_hash, avatar_url, bio, created_at,
             email_verified, is_suspended, suspended_reason, token_version

@@ -51,19 +51,6 @@ function decode(token) {
   }
 }
 
-let columnReady = false;
-
-/** Same SQL as the migration run in Supabase (kept here like the other ensure* helpers). */
-export async function ensureTokenVersionColumn() {
-  if (columnReady) return;
-  try {
-    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0');
-    columnReady = true;
-  } catch (e) {
-    console.error('ensureTokenVersionColumn:', e.message);
-  }
-}
-
 const USER_COLUMNS = `id, username, nombre, apellido, email, avatar_url, is_admin, is_suspended,
                       suspended_reason, email_verified, token_version`;
 
@@ -77,7 +64,6 @@ export async function resolveSession(request) {
   const payload = decode(token);
   if (!payload?.id) return { status: 'invalid' };
 
-  await ensureTokenVersionColumn();
   const res = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [payload.id]);
   const user = res.rows[0];
   if (!user) return { status: 'invalid' };
@@ -131,7 +117,6 @@ export function renewedToken(session) {
 
 /** Signs out every device: bumps token_version and returns the user's new version. */
 export async function bumpTokenVersion(userId, client = pool) {
-  await ensureTokenVersionColumn();
   const res = await client.query(
     'UPDATE users SET token_version = token_version + 1 WHERE id = $1 RETURNING token_version',
     [userId]

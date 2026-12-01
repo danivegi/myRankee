@@ -1,6 +1,5 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { ensureBlocksTable } from '@/lib/blocks';
 
 /**
  * The users I blocked, most recent first: [{ username, nombre, apellido, avatar_url, blocked_at }].
@@ -11,7 +10,6 @@ export async function GET(request) {
   if (session.response) return session.response;
   const user = session.user;
 
-  await ensureBlocksTable();
   const res = await pool.query(
     `SELECT u.username, u.nombre, u.apellido, u.avatar_url, b.created_at AS blocked_at
      FROM user_blocks b

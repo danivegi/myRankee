@@ -1,13 +1,11 @@
 import { optionalUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { ensureFollowsTable } from '@/lib/init-follows';
 
 export async function GET(request, { params }) {
   const { username } = await params;
   const viewerId = (await optionalUser(request))?.id ?? null;
 
   try {
-    await ensureFollowsTable();
 
     const targetRes = await pool.query('SELECT id FROM users WHERE lower(username) = lower($1)', [username]);
     if (!targetRes.rows.length) return Response.json([]);

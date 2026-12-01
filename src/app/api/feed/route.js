@@ -1,10 +1,8 @@
 import { optionalUser } from '@/lib/auth';
-import { blockedIdsFor, ensureBlocksTable } from '@/lib/blocks';
+import { blockedIdsFor } from '@/lib/blocks';
 import pool from '@/lib/db';
 import { coverUrl } from '@/lib/igdb';
 import { cached, queryIGDBCached, TAGS, TTL } from '@/lib/cache';
-import { ensureFollowsTable } from '@/lib/init-follows';
-import { ensureCommentsTables } from '@/lib/comments';
 import { parseDbDate } from '@/lib/dateUtils';
 
 // ── Spanish relative time ─────────────────────────────────────────────────────
@@ -166,9 +164,6 @@ export async function GET(request) {
   const firstPage = !cursor;
 
   try {
-    await ensureFollowsTable();
-    await ensureCommentsTables();
-    await ensureBlocksTable();
     const hidden = await blockedIdsFor(viewerId);
 
     let no_follows = false;

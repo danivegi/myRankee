@@ -1,31 +1,4 @@
 import pool from './db';
-import { ensureNotificationsTable } from './init-notifications';
-
-export async function ensureAchievementsTable() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS achievements (
-      id                SERIAL       PRIMARY KEY,
-      code              VARCHAR(80)  NOT NULL UNIQUE,
-      title             VARCHAR(120) NOT NULL,
-      description       TEXT         NOT NULL,
-      icon              TEXT,
-      tier              VARCHAR(20)  NOT NULL,
-      requirement_type  VARCHAR(40)  NOT NULL,
-      requirement_value INTEGER      NOT NULL DEFAULT 1,
-      is_secret         BOOLEAN      NOT NULL DEFAULT FALSE,
-      created_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW()
-    )
-  `);
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS user_achievements (
-      id             SERIAL      PRIMARY KEY,
-      user_id        INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      achievement_id INTEGER     NOT NULL REFERENCES achievements(id) ON DELETE CASCADE,
-      unlocked_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      UNIQUE (user_id, achievement_id)
-    )
-  `);
-}
 
 const ACHIEVEMENTS = [
   // ratings_count
@@ -59,9 +32,17 @@ const ACHIEVEMENTS = [
   { code: 'backlog_50',    title: 'Coleccionista obsesivo',              description: 'Añade 50 juegos al backlog',                  tier: 'plata',     requirement_type: 'backlog_count',   is_secret: false, requirement_value: 50   },
 ];
 
+// The catalogue is data, not schema: it's inserted the first time it's missing (new codes are added
+// on the next unlock check after a deploy). Checked once per server instance.
+let seeded = false;
+
 async function seedAchievements() {
+  if (seeded) return;
   const { rows } = await pool.query('SELECT COUNT(*)::int AS cnt FROM achievements');
-  if (rows[0].cnt >= ACHIEVEMENTS.length) return;
+  if (rows[0].cnt >= ACHIEVEMENTS.length) {
+    seeded = true;
+    return;
+  }
 
   for (const a of ACHIEVEMENTS) {
     await pool.query(
@@ -71,11 +52,11 @@ async function seedAchievements() {
       [a.code, a.title, a.description, a.tier, a.requirement_type, a.requirement_value, a.is_secret]
     );
   }
+  seeded = true;
 }
 
 export async function checkAndUnlockAchievements(userId) {
   try {
-    await ensureAchievementsTable();
     await seedAchievements();
 
     const [ratRes, revRes, folRes, listRes, likeRes, backRes] = await Promise.all([
@@ -130,7 +111,6 @@ export async function checkAndUnlockAchievements(userId) {
         // A concurrent action already unlocked it: no second notification or toast.
         if (inserted.rowCount === 0) continue;
         try {
-          await ensureNotificationsTable();
           await pool.query(
             `INSERT INTO notifications (user_id, from_user_id, type, entity_id, entity_name)
              VALUES ($1, NULL, 'achievement', $2, $3)`,

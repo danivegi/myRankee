@@ -1,23 +1,7 @@
 import pool from './db';
 import { translateToSpanish } from './translation';
 
-let tableReady = false;
-
-async function ensureTable() {
-  if (tableReady) return;
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS game_translations (
-      igdb_game_id   INTEGER PRIMARY KEY,
-      summary_es     TEXT,
-      summary_original TEXT,
-      translated_at  TIMESTAMP DEFAULT NOW()
-    )
-  `);
-  tableReady = true;
-}
-
 export async function getCachedTranslation(igdbGameId) {
-  await ensureTable();
   const res = await pool.query(
     'SELECT * FROM game_translations WHERE igdb_game_id = $1',
     [igdbGameId]
@@ -26,7 +10,6 @@ export async function getCachedTranslation(igdbGameId) {
 }
 
 export async function saveTranslation(igdbGameId, summaryEs, summaryOriginal) {
-  await ensureTable();
   const res = await pool.query(
     `INSERT INTO game_translations (igdb_game_id, summary_es, summary_original, translated_at)
      VALUES ($1, $2, $3, NOW())

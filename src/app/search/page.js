@@ -6,7 +6,7 @@ import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useToast } from '@/app/components/ToastProvider';
 import FollowToggleButton from '@/app/components/FollowToggleButton';
 import { Anton, Inter } from 'next/font/google';
-import Image from 'next/image';
+import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import Avatar from '@/app/components/Avatar';
 import Slider from 'rc-slider';
@@ -412,7 +412,7 @@ function GameCard({ game, index }) {
       <span className="text-[#71717A] font-mono text-[13px] w-14 text-right flex-shrink-0">{index + 1}</span>
       <div className="relative w-10 h-14 rounded-md overflow-hidden bg-[#1A1A1A] flex-shrink-0">
         {game.cover
-          ? <Image src={game.cover} alt={game.name} fill className="object-cover" sizes="40px" />
+          ? <IgdbImage src={game.cover} alt={game.name} fill className="object-cover" sizes="40px" />
           : <div className="w-full h-full bg-[#1A1A1A]" />
         }
       </div>
@@ -508,7 +508,7 @@ function GridCard({ game }) {
     <Link href={`/game/${game.id}`} className="flex flex-col gap-2 rounded-xl overflow-hidden group cursor-pointer">
       <div className="relative w-full rounded-xl overflow-hidden bg-[#141414]" style={{ aspectRatio: '3/4' }}>
         {game.cover
-          ? <Image src={game.cover} alt={game.name} fill className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="(max-width: 768px) 50vw, 25vw" />
+          ? <IgdbImage src={game.cover} alt={game.name} fill className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="(max-width: 768px) 50vw, 25vw" />
           : <div className="w-full h-full bg-[#1A1A1A]" />
         }
       </div>

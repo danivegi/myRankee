@@ -1,14 +1,9 @@
 import { optionalUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { ensureBlocksTable } from '@/lib/blocks';
-import { ensureFollowsTable } from '@/lib/init-follows';
 
 export async function GET(request, { params }) {
   const { username } = await params;
   const viewerId = (await optionalUser(request))?.id ?? null;
-
-  await ensureFollowsTable();
-  await ensureBlocksTable();
 
   const hasViewer = viewerId !== null;
   const result = await pool.query(

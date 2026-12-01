@@ -2,12 +2,11 @@ import bcrypt from 'bcryptjs';
 import pool from '@/lib/db';
 import { bumpTokenVersion } from '@/lib/auth';
 import { checkPassword } from '@/lib/password';
-import { ensureAuthTables, logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/init-auth';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, passwordResetSchema, validationErrorResponse } from '@/lib/validation';
 
 export async function POST(request) {
-  await ensureAuthTables();
 
   const ip = getIp(request);
   const rl = checkRateLimit(`auth:reset:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);

@@ -2,11 +2,12 @@ import { cache } from 'react';
 import pool from '@/lib/db';
 import { formatScore } from '@/lib/format-score';
 import { Anton, Inter } from 'next/font/google';
-import Image from 'next/image';
+import IgdbImage from '@/app/components/IgdbImage';
 import Navbar from '@/app/components/Navbar';
 import GameInteractions from '@/app/components/GameInteractions';
 import PersonalRating from '@/app/components/PersonalRating';
-import { queryIGDB, coverUrl } from '@/lib/igdb';
+import { coverUrl } from '@/lib/igdb';
+import { queryIGDBCached } from '@/lib/cache';
 import { translateGenre, translatePlatform } from '@/lib/translations';
 import { getTranslatedSummary } from '@/lib/game-translations';
 
@@ -57,9 +58,11 @@ const PLATFORM_BORDER = {
   'iOS':              '#3DDC84',
 };
 
-// Memoized IGDB fetch — shared between generateMetadata and the page render
+// Memoized IGDB fetch — shared between generateMetadata and the page render. The answer is also kept in
+// the shared IGDB cache (one day), so the HTML doesn't wait for IGDB on every visit.
 const fetchGame = cache(async (id) => {
-  return queryIGDB(
+  if (!/^\d+$/.test(String(id))) return [];
+  return queryIGDBCached(
     'games',
     `fields id,name,cover.image_id,screenshots.image_id,rating,rating_count,
      genres.name,platforms.name,first_release_date,summary,
@@ -185,7 +188,7 @@ export default async function GameDetailPage({ params }) {
       {/* ── Hero Banner ── */}
       <div className="relative h-[300px] w-full overflow-hidden bg-[#141414]">
         {game.heroBg && (
-          <Image src={game.heroBg} alt={game.name} fill sizes="100vw" className="object-cover" priority placeholder="blur" blurDataURL={COVER_BLUR} />
+          <IgdbImage kind="screenshot" src={game.heroBg} alt={game.name} fill sizes="100vw" className="object-cover" preload fetchPriority="high" placeholder="blur" blurDataURL={COVER_BLUR} />
         )}
         <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent 0%, #0A0A0A 85%)' }} />
       </div>
@@ -197,7 +200,7 @@ export default async function GameDetailPage({ params }) {
         <div className="flex-shrink-0 flex justify-center md:block">
           <div className="relative w-[160px] h-[218px] md:w-[220px] md:h-[300px] rounded-xl overflow-hidden shadow-2xl bg-[#141414]">
             {game.cover && (
-              <Image src={game.cover} alt={`${game.name} cover`} fill sizes="(max-width: 768px) 160px, 300px" className="object-cover" priority placeholder="blur" blurDataURL={COVER_BLUR} />
+              <IgdbImage src={game.cover} alt={`${game.name} cover`} fill sizes="(max-width: 767px) 160px, 220px" className="object-cover" loading="eager" placeholder="blur" blurDataURL={COVER_BLUR} />
             )}
           </div>
         </div>

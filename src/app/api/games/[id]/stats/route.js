@@ -22,8 +22,10 @@ async function loadStats(id) {
 /**
  * Community stats of a game. Same for everyone → shared server cache per game, expired by every write
  * that changes it (rating, review create/delete, backlog add/remove: `expireTags(TAGS.gameStats(id))`),
- * so the author's next request already sees their change. The response itself is never stored by
- * browsers/CDN (no-store): every request asks the server, which answers from the cache.
+ * so the author's next request already sees their change. The response itself is never reused by
+ * browsers/CDN: `private` (no CDN copy) + `no-cache` (the browser must ask again every time), so every
+ * request reaches the server, which answers from the cache. Not `no-store`: a fetch answered with
+ * no-store keeps the game page out of the browser's back/forward cache.
  */
 export async function GET(_request, { params }) {
   const { id } = await params;
@@ -36,5 +38,5 @@ export async function GET(_request, { params }) {
     tags: [TAGS.gameStats(id)],
   })();
 
-  return Response.json(stats, { headers: { 'Cache-Control': 'no-store' } });
+  return Response.json(stats, { headers: { 'Cache-Control': 'private, no-cache, max-age=0, must-revalidate' } });
 }

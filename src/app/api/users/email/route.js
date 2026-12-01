@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { sendEmailChangeNotice, sendEmailChangeVerification } from '@/lib/email';
-import { ensureAuthTables, logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/init-auth';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
 // Each request sends two emails: at most 3 requests per user per hour.
@@ -57,7 +57,6 @@ export async function PUT(request) {
   const rlEmail = checkRateLimit(`email-change:${user.id}`, REQUEST_LIMIT.limit, REQUEST_LIMIT.windowMs);
   if (!rlEmail.success) return rateLimitResponse(rlEmail.retryAfter);
 
-  await ensureAuthTables();
   const newEmail = new_email.toLowerCase();
   const token = crypto.randomBytes(32).toString('hex');
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');

@@ -5,6 +5,7 @@ import ModalPortal from '@/app/components/ModalPortal';
 import { useRouter, usePathname } from 'next/navigation';
 import { Inter } from 'next/font/google';
 import Image from 'next/image';
+import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import Avatar from '@/app/components/Avatar';
 import { parseDbDate } from '@/lib/dateUtils';
@@ -152,7 +153,7 @@ function SearchBox({ onClose }) {
                       >
                         <div className="relative w-7 h-10 rounded-md overflow-hidden bg-[#1A1A1A] flex-shrink-0">
                           {game.cover
-                            ? <Image src={game.cover} alt={game.name} fill className="object-cover" sizes="28px" />
+                            ? <IgdbImage src={game.cover} alt={game.name} fill className="object-cover" sizes="28px" />
                             : <div className="w-full h-full bg-[#252525]" />
                           }
                         </div>

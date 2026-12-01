@@ -1,6 +1,5 @@
 import crypto from 'crypto';
 import pool from '@/lib/db';
-import { ensureAuthTables } from '@/lib/init-auth';
 import { sendVerificationEmail } from '@/lib/email';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, emailSchema, validationErrorResponse } from '@/lib/validation';
@@ -8,7 +7,6 @@ import { validate, emailSchema, validationErrorResponse } from '@/lib/validation
 const SAFE_MSG = { message: 'Si el correo existe y no está verificado, recibirás un nuevo enlace.' };
 
 export async function POST(request) {
-  await ensureAuthTables();
 
   const ip = getIp(request);
   const rl = checkRateLimit(`auth:resend:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);

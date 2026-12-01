@@ -16,9 +16,24 @@ const ALLOWED_ORIGINS = new Set(
       ]
 );
 
+// Game and profile pages render per request, and Next marks dynamic HTML (and its RSC payloads)
+// `private, no-cache, no-store`. no-store keeps a page out of the browser's back/forward cache, so going
+// back re-downloads and re-renders it. These pages hold no personal data (the session token lives in
+// localStorage and is sent by client fetches, never with the page request), so `no-cache` is enough:
+// still `private` (no CDN copy) and revalidated on every normal load, but bfcache-eligible.
+// Next only sets Cache-Control when the response doesn't have one yet (send-payload.js).
+const PAGE_CACHE_CONTROL = 'private, no-cache, max-age=0, must-revalidate';
+const DYNAMIC_PAGE = /^\/(game\/\d+|user\/(?!edit$)[^/]+)\/?$/;
+
 export function proxy(request) {
   const { pathname } = request.nextUrl;
   const method = request.method;
+
+  if (DYNAMIC_PAGE.test(pathname)) {
+    const res = NextResponse.next();
+    res.headers.set('Cache-Control', PAGE_CACHE_CONTROL);
+    return res;
+  }
 
   if (!pathname.startsWith('/api/') || SAFE_METHODS.has(method)) {
     return NextResponse.next();
@@ -43,5 +58,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: '/api/:path*',
+  matcher: ['/api/:path*', '/game/:id', '/user/:username'],
 };

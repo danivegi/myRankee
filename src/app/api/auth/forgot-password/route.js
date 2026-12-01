@@ -1,12 +1,10 @@
 import crypto from 'crypto';
 import pool from '@/lib/db';
-import { ensureAuthTables } from '@/lib/init-auth';
 import { sendPasswordResetEmail } from '@/lib/email';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, emailSchema, validationErrorResponse } from '@/lib/validation';
 
 export async function POST(request) {
-  await ensureAuthTables();
 
   const ip = getIp(request);
   const rl = checkRateLimit(`auth:forgot:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
