@@ -76,7 +76,7 @@ export default function RootLayout({ children }) {
     >
       <body className="min-h-full flex flex-col">
         <ToastProvider>
-          <div className="animate-page-in flex flex-col flex-1">
+          <div className="flex flex-col flex-1">
             {children}
           </div>
           <ConditionalFooter />

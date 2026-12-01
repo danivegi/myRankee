@@ -333,7 +333,9 @@ function FeaturedCarousel({ slides, loading, fromServer, onRate, rating = false 
 // ── Game Card ──────────────────────────────────────────────────────────────────
 // scoreInfo: { score: number, community?: boolean, total?: number }
 
-function GameCard({ game, subtitle, badge, scoreInfo }) {
+// `eager`: the first covers of the first row, which peek into the first viewport on phones (not lazy, but
+// normal priority: the hero image is the LCP).
+function GameCard({ game, subtitle, badge, scoreInfo, eager = false }) {
   return (
     <Link
       href={`/game/${game.id}`}
@@ -347,6 +349,7 @@ function GameCard({ game, subtitle, badge, scoreInfo }) {
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-300"
             sizes="(max-width:640px) 144px,176px"
+            loading={eager ? 'eager' : undefined}
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-[#3F3F46] text-4xl">?</div>
@@ -641,10 +644,11 @@ export default function HomeClient({ initialFeatured = null }) {
         <Carousel
           items={topRated}
           loading={topRatedLoading}
-          renderItem={(game) => (
+          renderItem={(game, i) => (
             <GameCard
               key={game.id}
               game={game}
+              eager={i < 3}
               scoreInfo={
                 game.source === 'community' && game.average_score != null
                   ? { score: game.average_score, community: true, total: game.total_ratings }

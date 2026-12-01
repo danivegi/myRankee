@@ -47,6 +47,11 @@
   over next.config / vercel.json / proxy headers — the only fix is making a page static/ISR. `/game/[id]` stays
   dynamic because `?ref=` changes its share metadata. API responses must not use `no-store` (a page that fetched one
   is excluded too): personal/live responses use `NO_CACHE_HEADERS` from `src/lib/cache.js` (`private, no-cache`).
+- **Never fade a whole page (or the LCP image's ancestors) in from `opacity: 0`**: Chrome doesn't count images painted
+  inside an opacity-0 subtree as LCP candidates, so the preloaded hero/banner was skipped and a later lazy cover became
+  the LCP. Loading per image: the LCP image `preload` + `fetchPriority="high"` (home hero slide 1, game hero, profile
+  banner); other images in the first phone viewport `loading="eager"` with normal priority (game cover, profile avatar
+  and Top 5, the first 3 covers of the home's first row); everything else lazy (next/image default).
 - CSS is inlined (`experimental.inlineCss`). Fonts: Inter (body), Anton (titles), Geist Mono (`font-mono`).
 
 ## Rating & sign-in flows

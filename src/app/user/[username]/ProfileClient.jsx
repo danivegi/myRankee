@@ -1083,8 +1083,9 @@ function Top5Slot({ game, position, isOwner, onPickSlot, onRemove }) {
         onMouseLeave={() => setHovering(false)}
       >
         <Link href={`/game/${game.igdb_game_id}`} className="absolute inset-0 block">
+          {/* In the first viewport on phones: eager (not lazy), normal priority — the banner is the LCP. */}
           {game.cover ? (
-            <IgdbImage src={game.cover} alt={game.name ?? ''} fill sizes="20vw" className="object-cover" />
+            <IgdbImage src={game.cover} alt={game.name ?? ''} fill sizes="20vw" className="object-cover" loading="eager" />
           ) : (
             <div className="w-full h-full bg-[#1A1A1A] flex items-center justify-center">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3F3F46" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -2028,7 +2029,7 @@ export default function ProfileClient({ username, initial = null }) {
 
           {/* Avatar */}
           <div className="relative w-24 h-24 flex-shrink-0" style={{ marginTop: '-48px' }}>
-            <Avatar user={profile} size={96} className="ring-4 ring-[#0A0A0A]" />
+            <Avatar user={profile} size={96} className="ring-4 ring-[#0A0A0A]" loading="eager" />
           </div>
 
           {/* Name + username + bio + social links */}

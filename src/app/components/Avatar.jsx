@@ -8,7 +8,8 @@ export function colorFor(str = '') {
   return COLORS[Math.abs(h) % COLORS.length];
 }
 
-export default function Avatar({ user, size = 40, className = '' }) {
+/** `loading="eager"` for avatars in the first viewport (profile header); lazy elsewhere. */
+export default function Avatar({ user, size = 40, className = '', loading }) {
   const initial = ((user?.nombre ?? user?.username ?? '?').charAt(0)).toUpperCase();
   const px = `${size}px`;
 
@@ -24,6 +25,7 @@ export default function Avatar({ user, size = 40, className = '' }) {
           fill
           className="object-cover"
           sizes={px}
+          loading={loading}
         />
       </div>
     );
