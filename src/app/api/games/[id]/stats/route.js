@@ -1,5 +1,5 @@
 import pool from '@/lib/db';
-import { cached, TAGS, TTL } from '@/lib/cache';
+import { cached, NO_CACHE_HEADERS, TAGS, TTL } from '@/lib/cache';
 
 async function loadStats(id) {
   const [ratings, reviews, backlog] = await Promise.all([
@@ -38,5 +38,5 @@ export async function GET(_request, { params }) {
     tags: [TAGS.gameStats(id)],
   })();
 
-  return Response.json(stats, { headers: { 'Cache-Control': 'private, no-cache, max-age=0, must-revalidate' } });
+  return Response.json(stats, { headers: NO_CACHE_HEADERS });
 }

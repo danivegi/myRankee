@@ -28,15 +28,19 @@
 
 - IGDB images: `IgdbImage` (`src/app/components/IgdbImage.jsx`) — next/image with a loader that picks IGDB's own
   sizes (`kind`: `cover` | `screenshot` | `fit`), never Vercel Image Optimization (Hobby quota). Give it a real
-  `sizes`. Avatars / local images keep plain next/image. Only the LCP image gets `preload` (+ `fetchPriority="high"`).
+  `sizes`: it's rewritten to cap density at 2x. WebP only for t_screenshot_big and larger (IGDB's WebP is bigger
+  than its JPEG for covers). `images.deviceSizes/imageSizes` include IGDB's widths (569/889/1280, 90/180/264/528):
+  keep them. Avatars / local images keep plain next/image. Only the LCP image gets `preload` (+ `fetchPriority="high"`).
 - Home (`page.js` server, ISR 5 min) renders the first featured slide in the HTML; `HomeClient` only loads the
   carousel image that's showing (+ the next one once the first has loaded). The build never queries the DB
   (`NEXT_PHASE` guard).
-- Profile (`user/[username]/page.js`): the public header, Top 5 and Juegos tab are rendered on the server from the
-  same route handlers (anonymous); viewer-dependent parts load in `ProfileClient`. Estadísticas (recharts) and the
-  share/report modals are `next/dynamic` chunks. Tab changes update the URL with `history.replaceState` (no server
-  round trip).
-- Back/forward cache: `src/proxy.js` sends `private, no-cache` (not Next's `no-store`) for `/game/:id` and
-  `/user/:username`; API responses must not use `no-store` either (use `private, no-cache, max-age=0,
-  must-revalidate`).
+- Profile (`user/[username]/page.js`): ISR (`revalidate = 60`, rendered on first visit, nothing at build). The public
+  header, Top 5 and Juegos tab are in the HTML, from the same route handlers (anonymous); `ProfileClient` then
+  refetches everything (fresh data + the viewer's own state). The page must not read the request (searchParams,
+  headers, cookies, useSearchParams): `?tab=` is read in the browser (`useSyncExternalStore`) and changed with
+  `history.replaceState`. Estadísticas (recharts) and the share/report modals are `next/dynamic` chunks.
+- Back/forward cache: Next sends `no-store` for DYNAMIC pages and Vercel gives the function's Cache-Control priority
+  over next.config / vercel.json / proxy headers — the only fix is making a page static/ISR. `/game/[id]` stays
+  dynamic because `?ref=` changes its share metadata. API responses must not use `no-store` (a page that fetched one
+  is excluded too): personal/live responses use `NO_CACHE_HEADERS` from `src/lib/cache.js` (`private, no-cache`).
 - CSS is inlined (`experimental.inlineCss`). Fonts: Inter (body), Anton (titles), Geist Mono (`font-mono`).

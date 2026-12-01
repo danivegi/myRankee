@@ -13,6 +13,10 @@ const nextConfig = {
       { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' },
     ],
     qualities: [75, 90, 100],
+    // srcset widths = Next's defaults + IGDB's own variant widths (IgdbImage maps each width to the
+    // smallest IGDB size that covers it). Without 889 a ~860px slot jumped from 828 to 1080 → a 1280px file.
+    deviceSizes: [569, 640, 750, 828, 889, 1080, 1200, 1280, 1920, 2048, 3840],
+    imageSizes: [32, 48, 64, 90, 96, 128, 180, 256, 264, 384, 528],
   },
   async headers() {
     return [

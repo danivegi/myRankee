@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
 import { BANNER_FADE } from '@/lib/banner-style';
 import ModalPortal from '@/app/components/ModalPortal';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
 import FollowToggleButton from '@/app/components/FollowToggleButton';
-import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Anton, Inter } from 'next/font/google';
 import Image from 'next/image';
@@ -122,6 +121,20 @@ const TAB_SLUGS = {
   'Estadísticas': 'estadisticas',
 };
 const SLUG_TO_TAB = Object.fromEntries(Object.entries(TAB_SLUGS).map(([k, v]) => [v, k]));
+
+// ?tab= in the browser URL as an external store (see ProfileClient).
+const TAB_URL_EVENT = 'profile-tab-change';
+function subscribeTabUrl(onChange) {
+  window.addEventListener('popstate', onChange);
+  window.addEventListener(TAB_URL_EVENT, onChange);
+  return () => {
+    window.removeEventListener('popstate', onChange);
+    window.removeEventListener(TAB_URL_EVENT, onChange);
+  };
+}
+function readTabUrl() {
+  return new URLSearchParams(window.location.search).get('tab');
+}
 
 // ── Backlog tab ───────────────────────────────────────────────────────────────
 
@@ -1593,11 +1606,11 @@ function DiaryEntryRow({ entry }) {
  * other tabs are always loaded here, after hydration.
  */
 export default function ProfileClient({ username, initial = null }) {
-  const searchParams = useSearchParams();
-  const [activeTab,      setActiveTab]      = useState(() => {
-    const slug = searchParams.get('tab') || 'juegos';
-    return SLUG_TO_TAB[slug] || 'Juegos';
-  });
+  // The tab lives in the URL (?tab=, shareable). Read from the browser, not useSearchParams: the page is
+  // static (ISR), and useSearchParams would make the whole profile render on the client. The server HTML
+  // shows Juegos; another ?tab= switches right after hydration.
+  const tabSlug   = useSyncExternalStore(subscribeTabUrl, readTabUrl, () => null);
+  const activeTab = SLUG_TO_TAB[tabSlug || 'juegos'] || 'Juegos';
   const tabListRef     = useRef(null);
   const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0 });
   const [tabAtStart,     setTabAtStart]     = useState(true);
@@ -1716,38 +1729,38 @@ export default function ProfileClient({ username, initial = null }) {
   }, [ratings]);
 
   useEffect(() => {
-    if (!username || initial?.notFound) return;
+    if (!username) return;
 
     async function load() {
       try {
         const t = localStorage.getItem('token');
         setToken(t);
         const auth = t ? { Authorization: `Bearer ${t}` } : {};
-        // What the server rendered (public: header, social links, Top 5, ratings) isn't fetched again. The
-        // profile is re-read with a token only: is_following / blocked_by_me depend on the viewer.
+        // The server HTML is a cached copy (up to a minute old, the same for everyone): everything is
+        // fetched again, in parallel, and replaces it — the viewer's own state (is_following,
+        // blocked_by_me, liked reviews…) only comes from here.
         const fromServer = !!initial?.profile;
 
-        const profileReq = !fromServer || t ? fetch(`/api/users/${username}`, { headers: auth }) : null;
+        const profileReq = fetch(`/api/users/${username}`, { headers: auth });
         const restReq = Promise.all([
           fetch(`/api/users/${username}/reviews`, { headers: auth }),
           fetch(`/api/users/${username}/achievements`, { headers: auth }),
-          fromServer ? null : fetch(`/api/users/${username}/ratings`),
-          fromServer ? null : fetch(`/api/users/${username}/top-games`),
-          fromServer ? null : fetch(`/api/users/${username}/social-links`),
+          fetch(`/api/users/${username}/ratings`),
+          fetch(`/api/users/${username}/top-games`),
+          fetch(`/api/users/${username}/social-links`),
         ]);
 
-        if (profileReq) {
-          const profileRes = await profileReq;
-          if (profileRes.ok) {
-            const { user } = await profileRes.json();
-            setProfile(user);
-            setIsFollowing(user.is_following ?? false);
-            setFollowersCount(user.total_followers ?? 0);
-            setBlockedByMe(!!user.blocked_by_me);
-          } else if (!fromServer) {
-            setNotFound(true);
-            return;
-          }
+        const profileRes = await profileReq;
+        if (profileRes.ok) {
+          const { user } = await profileRes.json();
+          setProfile(user);
+          setNotFound(false);
+          setIsFollowing(user.is_following ?? false);
+          setFollowersCount(user.total_followers ?? 0);
+          setBlockedByMe(!!user.blocked_by_me);
+        } else if (profileRes.status === 404 || !fromServer) {
+          setNotFound(true);
+          return;
         }
 
         const [revRes, achRes, ratRes, topRes, socialRes] = await restReq;
@@ -1781,10 +1794,9 @@ export default function ProfileClient({ username, initial = null }) {
   }, [username, initial]);
 
   function handleTabChange(tab) {
-    setActiveTab(tab);
-    // Only the URL changes (shareable ?tab=): no server round trip, the page would re-render on the
-    // server for nothing. useSearchParams follows history.replaceState.
-    window.history.replaceState(null, '', `/user/${username}?tab=${TAB_SLUGS[tab]}`);
+    // Only the URL changes: no server round trip.
+    window.history.replaceState(window.history.state, '', `/user/${username}?tab=${TAB_SLUGS[tab]}`);
+    window.dispatchEvent(new Event(TAB_URL_EVENT));
   }
 
   function updateIndicator(tab) {

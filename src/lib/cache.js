@@ -54,6 +54,13 @@ export function queryIGDBCached(endpoint, body) {
 }
 
 /**
+ * Cache-Control for responses that must always come from the server and never be shared (personal data,
+ * live counts): `private` (no CDN copy) + `no-cache` (the browser asks again every time). Not `no-store`,
+ * which would also keep the page that fetched it out of the browser's back/forward cache.
+ */
+export const NO_CACHE_HEADERS = { 'Cache-Control': 'private, no-cache, max-age=0, must-revalidate' };
+
+/**
  * Expire tags right away (read-your-own-writes): the next request — the author's own refetch — gets
  * fresh data. Call it from write routes AFTER the database write. Never throws.
  */

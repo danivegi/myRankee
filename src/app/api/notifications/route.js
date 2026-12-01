@@ -1,4 +1,5 @@
 import { requireUser } from '@/lib/auth';
+import { NO_CACHE_HEADERS } from '@/lib/cache';
 import pool from '@/lib/db';
 import { blockedIdsFor } from '@/lib/blocks';
 import { queryIGDB } from '@/lib/igdb';
@@ -57,7 +58,7 @@ export async function GET(request) {
       : null,
   }));
 
-  return Response.json(notifications);
+  return Response.json(notifications, { headers: NO_CACHE_HEADERS });
 }
 
 export async function PUT(request) {

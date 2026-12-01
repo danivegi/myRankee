@@ -1,4 +1,5 @@
 import { renewedToken, resolveSession, SESSION_EXPIRED } from '@/lib/auth';
+import { NO_CACHE_HEADERS } from '@/lib/cache';
 import pool from '@/lib/db';
 import { sanitizeUser } from '@/lib/sanitize';
 
@@ -49,5 +50,5 @@ export async function GET(request) {
   return Response.json({
     user: { ...sanitizeUser(result.rows[0], { includeEmail: true }), pending_email: pendingEmail },
     ...(token ? { token } : {}),
-  });
+  }, { headers: NO_CACHE_HEADERS });
 }
