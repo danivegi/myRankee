@@ -35,7 +35,9 @@
   carousel image that's showing (+ the next one once the first has loaded). The build never queries the DB
   (`NEXT_PHASE` guard). At runtime a featured failure THROWS (`loadFeatured` never returns/caches `[]`), so ISR keeps
   the last good page. All slides' text is stacked in one grid cell: the hero's height must not depend on the active
-  slide, or autoplay makes a later (taller) slide's image the LCP element.
+  slide, or autoplay makes a later (taller) slide's image the LCP element. Autoplay (5 s) pauses while the rating
+  modal is open/loading, the mouse is over the hero, keyboard focus (focus-visible) is inside it, and never runs
+  with prefers-reduced-motion; it resumes on the same slide.
 - Profile (`user/[username]/page.js`): ISR (`revalidate = 60`, rendered on first visit, nothing at build). The public
   header, Top 5 and Juegos tab are in the HTML, from the same route handlers (anonymous); `ProfileClient` then
   refetches everything (fresh data + the viewer's own state). The page must not read the request (searchParams,

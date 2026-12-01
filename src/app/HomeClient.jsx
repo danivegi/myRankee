@@ -27,6 +27,17 @@ function readSignedIn() {
   try { return !!localStorage.getItem('token'); } catch { return false; }
 }
 
+// prefers-reduced-motion: no carousel autoplay (the user can still change slides).
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+function subscribeReducedMotion(onChange) {
+  const mq = window.matchMedia(REDUCED_MOTION);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+}
+function readReducedMotion() {
+  return window.matchMedia(REDUCED_MOTION).matches;
+}
+
 // ── Stars ──────────────────────────────────────────────────────────────────────
 
 function Stars({ score, size = 14 }) {
@@ -140,9 +151,17 @@ function HeroContent({ featured, active = true, onRate }) {
 
 // ── Featured Carousel ─────────────────────────────────────────────────────────
 
-function FeaturedCarousel({ slides, loading, fromServer, onRate }) {
-  const [idx,    setIdx]    = useState(0);
-  const [paused, setPaused] = useState(false);
+/**
+ * `rating`: the "Puntuar" modal is open (or loading the user's rating) — autoplay waits for it.
+ */
+function FeaturedCarousel({ slides, loading, fromServer, onRate, rating = false }) {
+  const [idx,     setIdx]     = useState(0);
+  // Autoplay pauses while the mouse is over the hero, keyboard focus is inside it, the rating modal is
+  // open, or the user prefers reduced motion. It resumes on the same slide with a full 5 s.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const reducedMotion = useSyncExternalStore(subscribeReducedMotion, readReducedMotion, () => false);
+  const paused = hovered || focused || rating || reducedMotion;
   // Slides whose image has been requested. Only the visible slide's image loads at first; the next one
   // is fetched (low priority) once the first has loaded, so it's ready when autoplay reaches it.
   const [seen,   setSeen]   = useState(() => new Set([0]));
@@ -182,8 +201,13 @@ function FeaturedCarousel({ slides, loading, fromServer, onRate }) {
   return (
     <section
       className="relative min-h-[520px] md:min-h-[78vh] flex items-end md:items-center overflow-hidden bg-[#0A0A0A]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      // Mouse only: on touch screens a tap fires a pointer "enter" that never leaves, freezing autoplay.
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHovered(false); }}
+      // Keyboard focus (focus-visible) inside the hero; a mouse click on a button doesn't count. Leaving the
+      // hero (including into the rating modal, which `rating` covers) resumes.
+      onFocus={(e) => setFocused(e.target.matches(':focus-visible'))}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
@@ -610,7 +634,7 @@ export default function HomeClient({ initialFeatured = null }) {
     <div className="min-h-screen bg-[#0A0A0A]">
       <Navbar />
 
-      <FeaturedCarousel slides={featured} loading={featuredLoading} fromServer={!!initialFeatured} onRate={handleRate} />
+      <FeaturedCarousel slides={featured} loading={featuredLoading} fromServer={!!initialFeatured} onRate={handleRate} rating={!!ratingGameId} />
 
       {/* ── Mejor puntuados ──────────────────────────────────────────────────── */}
       <Section title="Mejor puntuados por la comunidad" delay={0} mounted={mounted}>
