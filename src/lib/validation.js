@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// Zod's own messages (missing field, wrong type…) in Spanish; every field below also sets its own.
+z.config(z.locales.es());
+
 // Reusable field primitives
 const nombre = z.string().trim()
   .min(1,  'El nombre es requerido')
@@ -27,7 +30,7 @@ export const userRegistrationSchema = z.object({
   username,
   email,
   password:       z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
-  age_confirmed:  z.literal(true, { errorMap: () => ({ message: 'Debes confirmar que tienes la edad mínima' }) }),
+  age_confirmed:  z.literal(true, { error: 'Debes confirmar que tienes la edad mínima' }), // Zod 4: `error` (errorMap is ignored)
   captcha_token:  z.string().min(1, 'La verificación de seguridad es obligatoria'),
   website:        z.string().optional(), // honeypot
 });
@@ -92,12 +95,14 @@ export function validate(schema, data) {
   }
 
   if (!result.success) {
-    const rawErrors = result.error?.errors;
-    if (!Array.isArray(rawErrors)) {
-      console.error('[validation] result.error.errors is not an array:', result.error);
+    // Zod 4 lists the problems in `issues` (there is no `errors`): reading `errors` made every failure a
+    // generic "Datos inválidos" without the field's message.
+    const issues = result.error?.issues;
+    if (!Array.isArray(issues) || !issues.length) {
+      console.error('[validation] unexpected ZodError shape:', result.error);
       return { ok: false, errors: [{ field: 'input', message: 'Datos inválidos' }] };
     }
-    const details = rawErrors.map((e) => ({
+    const details = issues.map((e) => ({
       field:   e.path.join('.') || 'input',
       message: e.message,
     }));

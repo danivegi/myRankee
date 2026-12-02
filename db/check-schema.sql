@@ -45,7 +45,7 @@ WITH needed_columns (tbl, col) AS (VALUES
   ('user_notification_preferences','user_id'),('user_notification_preferences','preferences'),
   ('user_notification_preferences','updated_at'),
   ('achievements','id'),('achievements','code'),('achievements','title'),('achievements','description'),
-  ('achievements','icon'),('achievements','tier'),('achievements','requirement_type'),
+  ('achievements','tier'),('achievements','requirement_type'),
   ('achievements','requirement_value'),('achievements','is_secret'),
   ('user_achievements','user_id'),('user_achievements','achievement_id'),('user_achievements','unlocked_at'),
   ('reports','id'),('reports','reporter_id'),('reports','target_type'),('reports','target_id'),('reports','reason'),

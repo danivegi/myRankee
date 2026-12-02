@@ -7,35 +7,43 @@
 -- Origin of each part:
 --   * Tables marked "created by the old ensure* helpers" are the exact SQL the code used to run on first
 --     use (removed from the request path in the performance block). Production already has them.
---   * The core tables (users, ratings, reviews, lists…) were created by hand before this file existed:
---     their definitions below are RECONSTRUCTED from what the code reads and writes (columns, conflict
---     targets, unique violations it relies on). Production types can differ slightly (e.g. TIMESTAMP vs
---     TIMESTAMPTZ); db/check-schema.sql verifies that what the code needs exists.
+--   * The core tables (users, ratings, reviews, lists…) were created by hand before this file existed.
+--     Their columns were first reconstructed from the code and then corrected to production's (see
+--     below); db/check-schema.sql verifies that what the code needs exists.
 --   * Indexes and columns added later by hand-run migrations are at the end of each section.
+--
+-- Reconciled with production on 2026-12-02 (full information_schema dump; database timezone UTC): every
+-- table's columns, types, nullability and defaults below are production's, and so are the VARCHAR lengths
+-- and NUMERIC precision of the tables from `ratings` onwards (the earlier ones are shown as plain VARCHAR).
+-- Not verified: CHECK constraints, unique/primary-key constraints (db/check-schema.sql verifies the ones the
+-- code needs) and foreign-key ON DELETE rules.
+-- Legacy, unused by the code (docs/block5-plan.md, step 7): tables followers and notification_preferences
+-- (not documented here); columns achievements.icon, reviews.likes_count, users.updated_at and
+-- review_comments.updated_at (documented below, marked LEGACY).
 
 -- ─── Users & auth ────────────────────────────────────────────────────────────────────────────────
 
 CREATE TABLE IF NOT EXISTS users (
-  id               SERIAL PRIMARY KEY,
-  nombre           VARCHAR(50)  NOT NULL,
-  apellido         VARCHAR(50)  NOT NULL,
-  username         VARCHAR(30)  NOT NULL UNIQUE,
-  email            VARCHAR(255) NOT NULL UNIQUE,
-  password_hash    VARCHAR(255) NOT NULL,
-  avatar_url       TEXT,
-  bio              TEXT,
-  banner_url       TEXT,
-  banner_position  INTEGER DEFAULT 50,             -- 0–100 = CSS object-position Y (0 top, 100 bottom)
-  created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  id                SERIAL PRIMARY KEY,
+  nombre            VARCHAR(100) NOT NULL,
+  apellido          VARCHAR(100) NOT NULL,
+  username          VARCHAR(50)  NOT NULL UNIQUE,  -- the app/web validate 3–30 [A-Za-z0-9_]
+  email             VARCHAR(255) NOT NULL UNIQUE,
+  password_hash     VARCHAR(255) NOT NULL,
+  avatar_url        TEXT,
+  bio               TEXT,
+  created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- LEGACY: never written after insert, never read
+  email_verified    BOOLEAN DEFAULT false,
+  terms_accepted_at TIMESTAMP,
+  age_confirmed     BOOLEAN DEFAULT false,
+  is_suspended      BOOLEAN DEFAULT false,
+  suspended_reason  TEXT,
+  is_admin          BOOLEAN DEFAULT false,
+  banner_url        TEXT,
+  banner_position   INTEGER DEFAULT 50,            -- 0–100 = CSS object-position Y (0 top, 100 bottom)
+  token_version     INTEGER NOT NULL DEFAULT 0
 );
--- Added over time (were runtime ALTERs in register, init-auth, init-reports and auth.js):
-ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified    BOOLEAN NOT NULL DEFAULT false;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMP;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS age_confirmed     BOOLEAN NOT NULL DEFAULT false;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin          BOOLEAN NOT NULL DEFAULT false;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended      BOOLEAN NOT NULL DEFAULT false;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_reason  TEXT;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version     INTEGER NOT NULL DEFAULT 0;
 
 -- Created by the old ensureAuthTables (src/lib/init-auth.js).
 CREATE TABLE IF NOT EXISTS email_verifications (
@@ -106,86 +114,85 @@ CREATE INDEX IF NOT EXISTS idx_reg_attempts_ip ON registration_attempts (ip_addr
 
 CREATE TABLE IF NOT EXISTS ratings (
   id           SERIAL PRIMARY KEY,
-  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
-  score        NUMERIC(2,1) NOT NULL,              -- 0–5 in 0.5 steps
-  created_at   TIMESTAMP DEFAULT NOW(),
-  updated_at   TIMESTAMP DEFAULT NOW(),
+  score        NUMERIC(3,1) NOT NULL,              -- 0–5 in 0.5 steps
+  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, igdb_game_id)                   -- POST /api/ratings upserts on it
 );
 CREATE INDEX IF NOT EXISTS idx_ratings_game    ON ratings (igdb_game_id);
 CREATE INDEX IF NOT EXISTS idx_ratings_updated ON ratings (updated_at);
 
 CREATE TABLE IF NOT EXISTS reviews (
-  id           SERIAL PRIMARY KEY,
-  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  igdb_game_id INTEGER NOT NULL,
-  content      TEXT NOT NULL,
-  created_at   TIMESTAMP DEFAULT NOW(),
-  updated_at   TIMESTAMP DEFAULT NOW(),
+  id             SERIAL PRIMARY KEY,
+  user_id        INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  igdb_game_id   INTEGER NOT NULL,
+  content        TEXT NOT NULL,
+  likes_count    INTEGER DEFAULT 0,                -- LEGACY: never updated; the API counts review_likes
+  created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  comments_count INTEGER DEFAULT 0,                -- kept in sync by the comment routes
+  shares_count   INTEGER NOT NULL DEFAULT 0,       -- POST /api/reviews/:id/share
   UNIQUE (user_id, igdb_game_id)                   -- one review per user and game (server upsert)
 );
--- Were runtime ALTERs in comments.js and the share route:
-ALTER TABLE reviews ADD COLUMN IF NOT EXISTS comments_count INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE reviews ADD COLUMN IF NOT EXISTS shares_count   INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS idx_reviews_game_created ON reviews (igdb_game_id, created_at DESC, id DESC);
 
 CREATE TABLE IF NOT EXISTS review_likes (
-  id         SERIAL PRIMARY KEY,
-  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  review_id  INTEGER NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
-  created_at TIMESTAMP DEFAULT NOW(),
-  UNIQUE (user_id, review_id)                      -- the like toggle relies on it
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  review_id INTEGER NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, review_id)                 -- the like toggle relies on it (no id/created_at in production)
 );
 CREATE INDEX IF NOT EXISTS idx_review_likes_review ON review_likes (review_id);
 
 -- Created by the old ensureCommentsTables (src/lib/comments.js).
 CREATE TABLE IF NOT EXISTS review_comments (
   id         SERIAL PRIMARY KEY,
-  review_id  INTEGER NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
-  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  review_id  INTEGER REFERENCES reviews(id) ON DELETE CASCADE,
+  user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
   content    TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP   -- LEGACY: comments can't be edited; never written or read
 );
 CREATE INDEX IF NOT EXISTS idx_review_comments_review_created ON review_comments (review_id, created_at, id);
 
 CREATE TABLE IF NOT EXISTS backlog (
   id           SERIAL PRIMARY KEY,
-  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
-  status       VARCHAR(20) NOT NULL,               -- jugado | jugando | pendiente
-  created_at   TIMESTAMP DEFAULT NOW(),
-  updated_at   TIMESTAMP DEFAULT NOW(),
+  status       VARCHAR,                            -- jugado | jugando | pendiente
+  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, igdb_game_id)
 );
 CREATE INDEX IF NOT EXISTS idx_backlog_game ON backlog (igdb_game_id);
 
 CREATE TABLE IF NOT EXISTS favorite_games (
   id           SERIAL PRIMARY KEY,
-  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
-  created_at   TIMESTAMP DEFAULT NOW(),
+  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, igdb_game_id)
 );
 
 -- Profile Top 5: upsert by position.
 CREATE TABLE IF NOT EXISTS favorite_games_top (
   id           SERIAL PRIMARY KEY,
-  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
-  position     INTEGER NOT NULL CHECK (position BETWEEN 1 AND 5),
-  created_at   TIMESTAMP DEFAULT NOW(),
+  position     SMALLINT NOT NULL,                  -- 1–5 (a CHECK, if any, isn't verified)
+  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, position)
 );
 
 -- Feed activity (rating / review / backlog events, merged per user + game).
 CREATE TABLE IF NOT EXISTS activity (
   id           SERIAL PRIMARY KEY,
-  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  igdb_game_id INTEGER,
-  type         VARCHAR(30) NOT NULL,
+  user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  type         VARCHAR NOT NULL,
+  igdb_game_id INTEGER NOT NULL,
   metadata     JSONB,
-  created_at   TIMESTAMP DEFAULT NOW()
+  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Created by the old ensureTable (src/lib/game-translations.js): Spanish synopsis cache.
@@ -193,7 +200,7 @@ CREATE TABLE IF NOT EXISTS game_translations (
   igdb_game_id     INTEGER PRIMARY KEY,
   summary_es       TEXT,
   summary_original TEXT,
-  translated_at    TIMESTAMP DEFAULT NOW()
+  translated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ─── Social: follows, blocks, social links ──────────────────────────────────────────────────────
@@ -219,9 +226,10 @@ CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked ON user_blocks (blocked_id, b
 
 CREATE TABLE IF NOT EXISTS user_social_links (
   id         SERIAL PRIMARY KEY,
-  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  platform   VARCHAR(30) NOT NULL,
+  user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  platform   VARCHAR(50) NOT NULL,
   url        TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,  -- set on insert; not read by the code
   UNIQUE (user_id, platform)
 );
 
@@ -229,33 +237,31 @@ CREATE TABLE IF NOT EXISTS user_social_links (
 
 CREATE TABLE IF NOT EXISTS lists (
   id              SERIAL PRIMARY KEY,
-  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  title           VARCHAR(100) NOT NULL,
+  user_id         INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  title           VARCHAR NOT NULL,
   description     TEXT,
-  is_public       BOOLEAN NOT NULL DEFAULT true,
-  followers_count INTEGER NOT NULL DEFAULT 0,
-  created_at      TIMESTAMP DEFAULT NOW()
+  is_public       BOOLEAN DEFAULT true,
+  followers_count INTEGER DEFAULT 0,
+  created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-ALTER TABLE lists ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT NOW();
 CREATE INDEX IF NOT EXISTS idx_lists_user ON lists (user_id);
 
 CREATE TABLE IF NOT EXISTS list_games (
   id           SERIAL PRIMARY KEY,
-  list_id      INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+  list_id      INTEGER REFERENCES lists(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
-  added_at     TIMESTAMP DEFAULT NOW(),
+  added_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (list_id, igdb_game_id)                   -- 409 "El juego ya está en la lista"
 );
 CREATE INDEX IF NOT EXISTS idx_list_games_game ON list_games (igdb_game_id);
 
 CREATE TABLE IF NOT EXISTS list_followers (
-  id      SERIAL PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
-  UNIQUE (user_id, list_id)
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  list_id    INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, list_id)                   -- no id column in production; key constraint not verified
 );
-ALTER TABLE list_followers ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ;
-ALTER TABLE list_followers ALTER COLUMN created_at SET DEFAULT NOW();
 -- (list_id, created_at) also serves every list_id-only lookup; the old idx_list_followers_list (list_id) was
 -- dropped in production as redundant.
 CREATE INDEX IF NOT EXISTS idx_list_followers_list_created ON list_followers (list_id, created_at);
@@ -265,13 +271,13 @@ CREATE INDEX IF NOT EXISTS idx_list_followers_list_created ON list_followers (li
 -- Created by the old ensureNotificationsTable (src/lib/init-notifications.js).
 CREATE TABLE IF NOT EXISTS notifications (
   id           SERIAL PRIMARY KEY,
-  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
   from_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-  type         VARCHAR(50) NOT NULL,
-  read         BOOLEAN NOT NULL DEFAULT FALSE,
+  type         VARCHAR NOT NULL,
   entity_id    INTEGER,
-  entity_name  TEXT,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  entity_name  VARCHAR,
+  read         BOOLEAN DEFAULT false,
+  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 -- One like/follow/list_follow notification per recipient + sender + target (toggling doesn't spam).
 -- createNotification() already avoids duplicates with INSERT … WHERE NOT EXISTS; this index closes the race
@@ -296,23 +302,24 @@ CREATE TABLE IF NOT EXISTS user_notification_preferences (
 -- seedAchievements() inserts missing codes (ON CONFLICT (code) DO NOTHING).
 CREATE TABLE IF NOT EXISTS achievements (
   id                SERIAL PRIMARY KEY,
-  code              VARCHAR(80) NOT NULL UNIQUE,
-  title             VARCHAR(120) NOT NULL,
+  code              VARCHAR NOT NULL UNIQUE,
+  title             VARCHAR NOT NULL,
   description       TEXT NOT NULL,
-  icon              TEXT,
-  tier              VARCHAR(20) NOT NULL,
-  requirement_type  VARCHAR(40) NOT NULL,
-  requirement_value INTEGER NOT NULL DEFAULT 1,
-  is_secret         BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  -- Never written or read by the code (badge images come from achievement-images.js), but NOT NULL without a
+  -- default in production: inserting a NEW achievement code would fail. Removed in block 5, step 7.
+  icon              VARCHAR NOT NULL,
+  tier              VARCHAR NOT NULL,
+  requirement_type  VARCHAR NOT NULL,
+  requirement_value INTEGER NOT NULL,
+  is_secret         BOOLEAN DEFAULT false,
+  created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS user_achievements (
-  id             SERIAL PRIMARY KEY,
   user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   achievement_id INTEGER NOT NULL REFERENCES achievements(id) ON DELETE CASCADE,
-  unlocked_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (user_id, achievement_id)
+  unlocked_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, achievement_id)            -- no id column in production
 );
 
 -- ─── Moderation ─────────────────────────────────────────────────────────────────────────────────
@@ -325,11 +332,11 @@ CREATE TABLE IF NOT EXISTS reports (
   target_id    INTEGER NOT NULL,
   reason       VARCHAR(50) NOT NULL,
   description  TEXT,
-  status       VARCHAR(20) NOT NULL DEFAULT 'pending',
+  status       VARCHAR(20) DEFAULT 'pending',
   reviewed_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
   reviewed_at  TIMESTAMP,
-  action_taken VARCHAR(30),
-  created_at   TIMESTAMP DEFAULT NOW()
+  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  action_taken VARCHAR(50)
 );
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports (status, created_at DESC);
 -- One PENDING report per reporter and target: once reviewed, the same user can report it again.
