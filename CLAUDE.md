@@ -71,6 +71,9 @@
   register undoes the signup (502), resend-verification / forgot-password / email change answer 502
   `EMAIL_SEND_FAILED` (email change cancels the pending change; the notice to the old address goes first).
 - Logs never contain tokens, links or full addresses: `maskEmail()` (t***@domain).
+- Content: each email is data for `renderEmail()` (`heading`, `paragraphs` with `**bold**` / `[label](url)`, `button`,
+  `notes`, `footer`) → an HTML part (with `<title>`, `color-scheme: dark`) AND a plain-text part, always both. Colours
+  keep ≥ 4.5:1 on #0A0A0A (body #D4D4D8, secondary #A1A1AA, links #C084FC, button #9333EA with white text).
 - Disposable domains are rejected at registration and email change (`src/lib/email-policy.js`); mail-tester.com is
   allowed on purpose (deliverability tests).
 - Sender: `EMAIL_FROM` (noreply@myrankee.com). DNS: DKIM `resend._domainkey`, return path `send.myrankee.com`
