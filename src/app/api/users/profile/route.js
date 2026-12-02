@@ -1,6 +1,6 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { checkRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, profileUpdateSchema, validationErrorResponse } from '@/lib/validation';
 import { sanitizeText, sanitizeUser } from '@/lib/sanitize';
 
@@ -9,7 +9,7 @@ export async function PUT(request) {
   if (session.response) return session.response;
   const user = session.user;
 
-  const rl = checkRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const body = await request.json();

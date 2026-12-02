@@ -1,6 +1,6 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { checkRateLimit, rateLimitResponse, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, rateLimitResponse, writeLimitKey } from '@/lib/rate-limit';
 
 // Blocking rewrites follows and notifications: 30 block/unblock requests per user per hour.
 const BLOCK_LIMIT = { limit: 30, windowMs: 60 * 60 * 1000 };
@@ -10,7 +10,7 @@ async function resolve(request, params) {
   if (session.response) return { error: session.response };
   const user = session.user;
 
-  const rl = checkRateLimit(`block:${writeLimitKey(request, user)}`, BLOCK_LIMIT.limit, BLOCK_LIMIT.windowMs);
+  const rl = await checkSharedRateLimit(`block:${writeLimitKey(request, user)}`, BLOCK_LIMIT.limit, BLOCK_LIMIT.windowMs);
   if (!rl.success) return { error: rateLimitResponse(rl.retryAfter) };
 
   const { username } = await params;

@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import pool from '@/lib/db';
 import { EMAIL_SEND_FAILED, EmailSendError, sendVerificationEmail } from '@/lib/email';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, emailSchema, validationErrorResponse } from '@/lib/validation';
 
 const SAFE_MSG = { message: 'Si el correo existe y no está verificado, recibirás un nuevo enlace.' };
@@ -9,7 +9,7 @@ const SAFE_MSG = { message: 'Si el correo existe y no está verificado, recibir�
 export async function POST(request) {
 
   const ip = getIp(request);
-  const rl = checkRateLimit(`auth:resend:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
+  const rl = await checkSharedRateLimit(`auth:resend:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const body = await request.json();

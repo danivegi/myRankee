@@ -2,7 +2,7 @@ import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { expireTags, TAGS } from '@/lib/cache';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
-import { checkRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
 export async function GET(request) {
   const user = await optionalUser(request);
@@ -23,7 +23,7 @@ export async function POST(request) {
   if (session.response) return session.response;
   const user = session.user;
 
-  const rl = checkRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const { igdb_game_id, score } = await request.json();

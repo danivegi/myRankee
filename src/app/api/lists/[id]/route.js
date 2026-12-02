@@ -2,7 +2,7 @@ import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { coverUrl } from '@/lib/igdb';
 import { queryIGDBCached } from '@/lib/cache';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, listSchema, validationErrorResponse } from '@/lib/validation';
 import { sanitizeText } from '@/lib/sanitize';
 
@@ -113,7 +113,7 @@ export async function PUT(request, { params }) {
   if (session.response) return session.response;
   const user = session.user;
 
-  const rl = checkRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   if (!isValidId(id)) return Response.json({ error: 'Lista no encontrada' }, { status: 404 });
@@ -193,7 +193,7 @@ export async function DELETE(request, { params }) {
   if (session.response) return session.response;
   const user = session.user;
 
-  const rl = checkRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   if (!isValidId(id)) return Response.json({ error: 'Lista no encontrada' }, { status: 404 });

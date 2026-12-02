@@ -1,11 +1,11 @@
 import pool from '@/lib/db';
 import { logSecurityEvent } from '@/lib/init-auth';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 
 export async function GET(request) {
 
   const ip = getIp(request);
-  const rl = checkRateLimit(`auth:verify:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
+  const rl = await checkSharedRateLimit(`auth:verify:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const { searchParams } = new URL(request.url);

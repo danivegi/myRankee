@@ -343,3 +343,15 @@ CREATE INDEX IF NOT EXISTS idx_reports_status ON reports (status, created_at DES
 CREATE UNIQUE INDEX IF NOT EXISTS reports_pending_unique
   ON reports (reporter_id, target_type, target_id)
   WHERE status = 'pending';
+
+-- ─── Rate limiting ──────────────────────────────────────────────────────────────────────────────
+
+-- Shared limiter (src/lib/rate-limit.js → checkSharedRateLimit; db/migrations/002-rate-limits.sql): one row per
+-- limiter key and fixed window, incremented atomically. Rows older than 3 hours are deleted by ~1% of the calls.
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key          TEXT        NOT NULL,
+  window_start TIMESTAMPTZ NOT NULL,
+  count        INTEGER     NOT NULL DEFAULT 1,
+  PRIMARY KEY (key, window_start)
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_window_start ON rate_limits (window_start);

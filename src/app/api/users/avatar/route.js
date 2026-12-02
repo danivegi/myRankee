@@ -1,7 +1,7 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { supabase } from '@/lib/supabase';
-import { checkRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
 const BUCKET = 'avatars';
 const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -21,7 +21,7 @@ export async function POST(request) {
   if (session.response) return session.response;
   const user = session.user;
 
-  const rl = checkRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   let formData;

@@ -78,3 +78,12 @@
   allowed on purpose (deliverability tests).
 - Sender: `EMAIL_FROM` (noreply@myrankee.com). DNS: DKIM `resend._domainkey`, return path `send.myrankee.com`
   (SPF amazonses, MX feedback-smtp eu-west-1), DMARC on `_dmarc`.
+
+## Rate limiting
+
+- `checkSharedRateLimit(key, limit, windowMs)` (async, `src/lib/rate-limit.js`): counters in Postgres
+  (`rate_limits`, sliding-window estimate, one atomic statement), shared by every Vercel instance. Use it for auth,
+  account actions, reports and the per-user write limits (`writeLimitKey`). If the DB call fails it falls back to the
+  in-memory counter (never blocks everyone, never unlimited). Old rows: ~1% of calls delete windows > 3 h old.
+- `checkRateLimit` (sync, in-memory, per instance): only the high-volume `read:` limits.
+- The table must exist before deploying code that uses it (`db/migrations/002-rate-limits.sql`).

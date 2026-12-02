@@ -1,5 +1,5 @@
 import { bumpTokenVersion, requireUser, signToken } from '@/lib/auth';
-import { getIp, checkRateLimit, rateLimitResponse, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, writeLimitKey } from '@/lib/rate-limit';
 import { logSecurityEvent } from '@/lib/init-auth';
 
 // Signing out everywhere is rare: 10 per user per hour.
@@ -14,7 +14,7 @@ export async function POST(request) {
   if (session.response) return session.response;
   const user = session.user;
 
-  const rl = checkRateLimit(`logout-all:${writeLimitKey(request, user)}`, LOGOUT_ALL_LIMIT.limit, LOGOUT_ALL_LIMIT.windowMs);
+  const rl = await checkSharedRateLimit(`logout-all:${writeLimitKey(request, user)}`, LOGOUT_ALL_LIMIT.limit, LOGOUT_ALL_LIMIT.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const tokenVersion = await bumpTokenVersion(user.id);

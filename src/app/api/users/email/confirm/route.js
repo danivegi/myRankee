@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import pool from '@/lib/db';
 import { logSecurityEvent } from '@/lib/init-auth';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 
 const INVALID = { error: 'Enlace inválido o ya utilizado' };
 
@@ -18,7 +18,7 @@ const INVALID = { error: 'Enlace inválido o ya utilizado' };
 export async function POST(request) {
 
   const ip = getIp(request);
-  const rl = checkRateLimit(`auth:email-change:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
+  const rl = await checkSharedRateLimit(`auth:email-change:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const body = await request.json().catch(() => ({}));

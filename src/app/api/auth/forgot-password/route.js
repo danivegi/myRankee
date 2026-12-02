@@ -1,13 +1,13 @@
 import crypto from 'crypto';
 import pool from '@/lib/db';
 import { EMAIL_SEND_FAILED, EmailSendError, sendPasswordResetEmail } from '@/lib/email';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, emailSchema, validationErrorResponse } from '@/lib/validation';
 
 export async function POST(request) {
 
   const ip = getIp(request);
-  const rl = checkRateLimit(`auth:forgot:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
+  const rl = await checkSharedRateLimit(`auth:forgot:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const body = await request.json();

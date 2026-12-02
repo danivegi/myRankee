@@ -4,7 +4,7 @@ import pool from '@/lib/db';
 import { checkPassword } from '@/lib/password';
 import { logSecurityEvent } from '@/lib/init-auth';
 import { createDefaultNotificationPreferences } from '@/lib/init-notifications';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, userRegistrationSchema, validationErrorResponse } from '@/lib/validation';
 import { verifyCaptcha } from '@/lib/captcha';
 import { EMAIL_SEND_FAILED, EmailSendError, maskEmail, sendVerificationEmail } from '@/lib/email';
@@ -36,7 +36,7 @@ export async function POST(request) {
   try {
 
     const ip = getIp(request);
-    const rl = checkRateLimit(`auth:reg:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
+    const rl = await checkSharedRateLimit(`auth:reg:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
     if (!rl.success) {
       logSecurityEvent({ eventType: 'rate_limit_exceeded', ip, metadata: { endpoint: 'register' } });
       return rateLimitResponse(rl.retryAfter);

@@ -1,6 +1,6 @@
 import { requireAdmin, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { checkRateLimit, getIp, rateLimitResponse } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse } from '@/lib/rate-limit';
 
 const VALID_TYPES   = new Set(['review', 'comment', 'list', 'user']);
 const VALID_REASONS = new Set(['spam', 'inappropriate', 'harassment', 'fake_info', 'copyright', 'other']);
@@ -12,7 +12,7 @@ export async function POST(request) {
   const user = session.user;
 
   const ip = getIp(request);
-  const rl = checkRateLimit(`report:${ip}`, 10, 60_000 * 60);
+  const rl = await checkSharedRateLimit(`report:${ip}`, 10, 60_000 * 60);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const body = await request.json().catch(() => ({}));

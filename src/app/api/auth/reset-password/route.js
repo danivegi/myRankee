@@ -3,13 +3,13 @@ import pool from '@/lib/db';
 import { bumpTokenVersion } from '@/lib/auth';
 import { checkPassword } from '@/lib/password';
 import { logSecurityEvent } from '@/lib/init-auth';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, passwordResetSchema, validationErrorResponse } from '@/lib/validation';
 
 export async function POST(request) {
 
   const ip = getIp(request);
-  const rl = checkRateLimit(`auth:reset:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
+  const rl = await checkSharedRateLimit(`auth:reset:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const body = await request.json();

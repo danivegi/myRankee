@@ -5,7 +5,7 @@ import pool from '@/lib/db';
 import { EMAIL_SEND_FAILED, EmailSendError, sendEmailChangeNotice, sendEmailChangeVerification } from '@/lib/email';
 import { DISPOSABLE_EMAIL_ERROR, isDisposableEmail } from '@/lib/email-policy';
 import { logSecurityEvent } from '@/lib/init-auth';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
 // Each request sends two emails: at most 3 requests per user per hour.
 const REQUEST_LIMIT = { limit: 3, windowMs: 60 * 60 * 1000 };
@@ -17,7 +17,7 @@ export async function PUT(request) {
   if (session.response) return session.response;
   const user = session.user;
 
-  const rl = checkRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const body = await request.json().catch(() => ({}));
@@ -58,7 +58,7 @@ export async function PUT(request) {
   // The email does NOT change yet: the new address has to be confirmed from a link (24 h). Until then
   // the account keeps its current email, so a stolen session can't take the account over by moving it
   // to an attacker's address and resetting the password.
-  const rlEmail = checkRateLimit(`email-change:${user.id}`, REQUEST_LIMIT.limit, REQUEST_LIMIT.windowMs);
+  const rlEmail = await checkSharedRateLimit(`email-change:${user.id}`, REQUEST_LIMIT.limit, REQUEST_LIMIT.windowMs);
   if (!rlEmail.success) return rateLimitResponse(rlEmail.retryAfter);
 
   const newEmail = new_email.toLowerCase();

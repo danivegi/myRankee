@@ -3,7 +3,7 @@ import pool from '@/lib/db';
 import { expireTags, TAGS } from '@/lib/cache';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
 import { blockedIdsFor } from '@/lib/blocks';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, reviewSchema, validationErrorResponse } from '@/lib/validation';
 import { sanitizeText } from '@/lib/sanitize';
 import { decodeCursor, encodeCursor, pageSize } from '@/lib/paging';
@@ -128,7 +128,7 @@ export async function POST(request) {
   if (session.response) return session.response;
   const user = session.user;
 
-  const rl = checkRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const body = await request.json();

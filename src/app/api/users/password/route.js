@@ -3,7 +3,7 @@ import { bumpTokenVersion, requireUser, signToken } from '@/lib/auth';
 import pool from '@/lib/db';
 import { checkPassword } from '@/lib/password';
 import { logSecurityEvent } from '@/lib/init-auth';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
 export async function PUT(request) {
   const session = await requireUser(request);
@@ -11,7 +11,7 @@ export async function PUT(request) {
   const user = session.user;
 
   const ip = getIp(request);
-  const rl = checkRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const { current_password, new_password } = await request.json();

@@ -2,7 +2,7 @@ import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { blockedIdsFor, interactionBlockedResponse } from '@/lib/blocks';
 import { createNotification } from '@/lib/init-notifications';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, commentSchema, validationErrorResponse } from '@/lib/validation';
 import { sanitizeText } from '@/lib/sanitize';
 import { decodeCursor, encodeCursor, pageSize } from '@/lib/paging';
@@ -74,7 +74,7 @@ export async function POST(request, { params }) {
   if (session.response) return session.response;
   const user = session.user;
 
-  const rl = checkRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, user), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const { id: reviewId } = await params;

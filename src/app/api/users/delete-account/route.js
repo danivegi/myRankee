@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { logSecurityEvent } from '@/lib/init-auth';
 
 export async function DELETE(request) {
@@ -10,7 +10,7 @@ export async function DELETE(request) {
   const user = session.user;
 
   const ip = getIp(request);
-  const rl = checkRateLimit(`delete:${ip}`, 5, 60_000);
+  const rl = await checkSharedRateLimit(`delete:${ip}`, 5, 60_000);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const body = await request.json().catch(() => ({}));

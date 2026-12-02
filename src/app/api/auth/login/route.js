@@ -3,7 +3,7 @@ import { signToken } from '@/lib/auth';
 import pool from '@/lib/db';
 import { logSecurityEvent } from '@/lib/init-auth';
 import { validate, userLoginSchema, validationErrorResponse } from '@/lib/validation';
-import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { sanitizeUser } from '@/lib/sanitize';
 import { verifyCaptcha } from '@/lib/captcha';
 
@@ -12,7 +12,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function POST(request) {
 
   const ip = getIp(request);
-  const rl = checkRateLimit(`auth:login:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
+  const rl = await checkSharedRateLimit(`auth:login:${ip}`, LIMITS.auth.limit, LIMITS.auth.windowMs);
   if (!rl.success) {
     logSecurityEvent({ eventType: 'rate_limit_exceeded', ip, metadata: { endpoint: 'login' } });
     return rateLimitResponse(rl.retryAfter);

@@ -50,7 +50,8 @@ WITH needed_columns (tbl, col) AS (VALUES
   ('user_achievements','user_id'),('user_achievements','achievement_id'),('user_achievements','unlocked_at'),
   ('reports','id'),('reports','reporter_id'),('reports','target_type'),('reports','target_id'),('reports','reason'),
   ('reports','description'),('reports','status'),('reports','reviewed_by'),('reports','reviewed_at'),
-  ('reports','action_taken'),('reports','created_at')
+  ('reports','action_taken'),('reports','created_at'),
+  ('rate_limits','key'),('rate_limits','window_start'),('rate_limits','count')
 ),
 -- Unique keys the code relies on (ON CONFLICT targets and 23505 handling), as sorted column lists.
 needed_unique (tbl, cols) AS (VALUES
@@ -62,7 +63,8 @@ needed_unique (tbl, cols) AS (VALUES
   ('list_games','{igdb_game_id,list_id}'),('list_followers','{list_id,user_id}'),
   ('user_notification_preferences','{user_id}'),('game_translations','{igdb_game_id}'),
   ('achievements','{code}'),('user_achievements','{achievement_id,user_id}'),
-  ('email_changes','{token_hash}'),('email_verifications','{token}'),('password_resets','{token}')
+  ('email_changes','{token_hash}'),('email_verifications','{token}'),('password_resets','{token}'),
+  ('rate_limits','{key,window_start}')
 ),
 needed_indexes (idx) AS (VALUES
   ('idx_email_changes_user'),('idx_login_attempts_email'),('idx_login_attempts_ip'),
@@ -70,7 +72,8 @@ needed_indexes (idx) AS (VALUES
   ('idx_ratings_game'),('idx_ratings_updated'),('idx_reviews_game_created'),('idx_review_likes_review'),
   ('idx_review_comments_review_created'),('idx_backlog_game'),('idx_user_blocks_blocked'),
   ('idx_lists_user'),('idx_list_games_game'),('idx_list_followers_list_created'),
-  ('notifications_toggle_unique'),('idx_reports_status'),('reports_pending_unique')
+  ('notifications_toggle_unique'),('idx_reports_status'),('reports_pending_unique'),
+  ('idx_rate_limits_window_start')
 ),
 existing_unique AS (
   SELECT c.relname AS tbl,

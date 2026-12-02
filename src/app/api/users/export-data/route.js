@@ -1,6 +1,6 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { checkRateLimit, getIp, rateLimitResponse } from '@/lib/rate-limit';
+import { checkSharedRateLimit, getIp, rateLimitResponse } from '@/lib/rate-limit';
 
 export async function GET(request) {
   const session = await requireUser(request);
@@ -8,7 +8,7 @@ export async function GET(request) {
   const user = session.user;
 
   const ip = getIp(request);
-  const rl = checkRateLimit(`export:${ip}`, 5, 60_000 * 60);
+  const rl = await checkSharedRateLimit(`export:${ip}`, 5, 60_000 * 60);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   const uid = user.id;

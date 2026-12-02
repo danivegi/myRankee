@@ -3,7 +3,7 @@ import pool from '@/lib/db';
 import { interactionBlockedResponse } from '@/lib/blocks';
 import { createNotification, deleteToggleNotification } from '@/lib/init-notifications';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
-import { checkRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
 export async function GET(request, { params }) {
   const { username } = await params;
@@ -26,7 +26,7 @@ export async function POST(request, { params }) {
   if (session.response) return session.response;
   const payload = session.user;
 
-  const rl = checkRateLimit(writeLimitKey(request, payload), LIMITS.write.limit, LIMITS.write.windowMs);
+  const rl = await checkSharedRateLimit(writeLimitKey(request, payload), LIMITS.write.limit, LIMITS.write.windowMs);
   if (!rl.success) return rateLimitResponse(rl.retryAfter);
 
   try {
