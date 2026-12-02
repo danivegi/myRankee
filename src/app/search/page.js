@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { IconStar } from '@/app/components/icons';
 import ModalPortal from '@/app/components/ModalPortal';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useToast } from '@/app/components/ToastProvider';
 import FollowToggleButton from '@/app/components/FollowToggleButton';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import Avatar from '@/app/components/Avatar';
@@ -13,8 +14,6 @@ import Slider from 'rc-slider';
 import 'rc-slider/assets/index.css';
 import Navbar from '@/app/components/Navbar';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -23,14 +22,6 @@ function IconSearch({ size = 20, color = '#71717A' }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="11" cy="11" r="8" />
       <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
-
-function IconStar({ size = 14, filled = true }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? '#A855F7' : 'none'} stroke="#A855F7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
     </svg>
   );
 }
@@ -175,7 +166,7 @@ function Pill({ active, onClick, children, mono = false }) {
 function StarRow({ count, size = 14 }) {
   return (
     <div className="flex items-center gap-1">
-      {Array.from({ length: count }).map((_, i) => <IconStar key={i} size={size} filled />)}
+      {Array.from({ length: count }).map((_, i) => <IconStar key={i} size={size} fill="#A855F7" color="#A855F7" />)}
     </div>
   );
 }
@@ -228,13 +219,16 @@ function YearRangeSlider({ yearFrom, yearTo, setYearFrom, setYearTo }) {
   ]);
   const debounceRef = useRef(null);
 
-  // Sync inward when parent resets (e.g. Limpiar button)
-  useEffect(() => {
+  // Follow the parent when it changes the range (e.g. "Limpiar"): adjusted during render, React's
+  // pattern for state that resets when a prop changes (no extra render with the old values).
+  const [syncedRange, setSyncedRange] = useState([yearFrom, yearTo]);
+  if (syncedRange[0] !== yearFrom || syncedRange[1] !== yearTo) {
+    setSyncedRange([yearFrom, yearTo]);
     setLocalValues([
       yearFrom ? parseInt(yearFrom, 10) : YEAR_MIN,
       yearTo   ? parseInt(yearTo,   10) : YEAR_MAX,
     ]);
-  }, [yearFrom, yearTo]);
+  }
 
   function handleChange(values) {
     setLocalValues(values);
@@ -311,7 +305,7 @@ function CompanySearch({ selectedCompanies, onAdd, onRemove }) {
   const wrapperRef              = useRef(null);
 
   useEffect(() => {
-    if (!q.trim() || q.trim().length < 2) { setResults([]); setOpen(false); return; }
+    if (q.trim().length < 2) return; // shorter queries clear the list (input onChange)
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
@@ -351,7 +345,10 @@ function CompanySearch({ selectedCompanies, onAdd, onRemove }) {
         <input
           type="text"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            if (e.target.value.trim().length < 2) { setResults([]); setOpen(false); }
+          }}
           onFocus={() => unselected.length > 0 && setOpen(true)}
           placeholder="Buscar compañía..."
           className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg px-3 py-2 text-white text-[13px] placeholder:text-[#52525B] outline-none focus:border-[#A855F7] transition-colors"
@@ -842,7 +839,7 @@ export default function SearchPage() {
   useEffect(() => {
     if (!initialized) return;
     setPage(1);
-  }, [initialized, query, platforms, activeGenres, activeRating, yearFrom, yearTo, backlogFilter, selectedCompanies, activeSort]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [initialized, query, platforms, activeGenres, activeRating, yearFrom, yearTo, backlogFilter, selectedCompanies, activeSort]);
 
   // Fetch game results
   useEffect(() => {

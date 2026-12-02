@@ -3,7 +3,7 @@
 import { Analytics } from '@vercel/analytics/react';
 
 // Redact personal data from analytics events before they are sent.
-// /user/<username>  →  /user/[username]   (but keep /user/edit as-is)
+// /user/<username>  →  /user/[username]
 // query params: token (verification/reset), ref (@username in share links)
 function beforeSend(event) {
   try {
@@ -11,8 +11,7 @@ function beforeSend(event) {
 
     parsed.pathname = parsed.pathname.replace(
       /^(\/user\/)([^/]+)(\/.*)?$/,
-      (_, prefix, segment, rest = '') =>
-        segment === 'edit' ? `${prefix}${segment}${rest}` : `${prefix}[username]${rest}`
+      (_, prefix, _segment, rest = '') => `${prefix}[username]${rest}`
     );
 
     parsed.searchParams.delete('token');

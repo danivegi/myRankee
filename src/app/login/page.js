@@ -2,18 +2,25 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
 import HCaptcha from '@hcaptcha/react-hcaptcha';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 /** Where to go after signing in: ?next= when it's a path on this site (never another origin), else Inicio. */
 function safeNext(next) {
   if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
   return next;
+}
+
+/** The notice for the link that brought the user here (?expired / ?verified / ?reset); '' if none. */
+function bannerFromUrl(searchParams) {
+  if (searchParams.get('suspended') === 'true') return '';
+  if (searchParams.get('expired') === 'true') return 'Tu sesión ha caducado. Inicia sesión de nuevo.';
+  if (searchParams.get('verified') === 'true') return '¡Cuenta verificada! Ya puedes iniciar sesión.';
+  if (searchParams.get('reset') === 'true') return 'Contraseña actualizada correctamente. Ya puedes iniciar sesión.';
+  return '';
 }
 
 export default function LoginPage() {
@@ -24,26 +31,18 @@ export default function LoginPage() {
   const [loading,           setLoading]           = useState(false);
   const [error,             setError]             = useState('');
   const [identifierError,   setIdentifierError]   = useState('');
-  const [banner,            setBanner]            = useState('');
+  const [banner,            setBanner]            = useState(() => bannerFromUrl(searchParams));
   const [needsVerification, setNeedsVerification] = useState('');
   const [resendSent,        setResendSent]        = useState(false);
   const [resendLoading,     setResendLoading]     = useState(false);
   const [showCaptcha,       setShowCaptcha]       = useState(false);
   const [captchaToken,      setCaptchaToken]      = useState('');
-  const [suspended,         setSuspended]         = useState('');
+  const [suspended,         setSuspended]         = useState(() =>
+    searchParams.get('suspended') === 'true'
+      ? searchParams.get('reason') || 'Violación de los términos de servicio.'
+      : ''
+  );
   const captchaRef = useRef(null);
-
-  useEffect(() => {
-    if (searchParams.get('suspended') === 'true') {
-      setSuspended(searchParams.get('reason') || 'Violación de los términos de servicio.');
-    } else if (searchParams.get('expired') === 'true') {
-      setBanner('Tu sesión ha caducado. Inicia sesión de nuevo.');
-    } else if (searchParams.get('verified') === 'true') {
-      setBanner('¡Cuenta verificada! Ya puedes iniciar sesión.');
-    } else if (searchParams.get('reset') === 'true') {
-      setBanner('Contraseña actualizada correctamente. Ya puedes iniciar sesión.');
-    }
-  }, [searchParams]);
 
   async function handleSubmit(e) {
     e.preventDefault();

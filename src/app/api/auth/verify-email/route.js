@@ -1,5 +1,5 @@
 import pool from '@/lib/db';
-import { logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/security-log';
 import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 
 export async function GET(request) {

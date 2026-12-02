@@ -6,7 +6,7 @@ import ModalPortal from '@/app/components/ModalPortal';
 import BannerPositioner from '@/app/components/BannerPositioner';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
 import Navbar from '@/app/components/Navbar';
@@ -14,8 +14,6 @@ import { useToast } from '@/app/components/ToastProvider';
 import PasswordStrength from '@/app/components/PasswordStrength';
 import Avatar from '@/app/components/Avatar';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 const inputCls =
   'w-full bg-[#0A0A0A] border border-[#1A1A1A] rounded-xl px-4 py-3 text-white text-sm placeholder-[#3F3F46] focus:outline-none focus:border-[#A855F7] transition-colors';
@@ -1303,7 +1301,7 @@ function SettingsContent() {
       })
       .catch(() => router.push('/login'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [router]);
 
   const handleUserUpdate = useCallback((patch) => {
     setUser((prev) => ({ ...prev, ...patch }));

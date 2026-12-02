@@ -1,14 +1,12 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
 import HCaptcha from '@hcaptcha/react-hcaptcha';
 import PasswordStrength from '@/app/components/PasswordStrength';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 const EMAIL_RE    = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-zA-Z0-9_]+$/;

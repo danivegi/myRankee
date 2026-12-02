@@ -2,13 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
 import PasswordStrength from '@/app/components/PasswordStrength';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 // Show/hide password toggle. At module level: defined inside the page it was a new component on every
 // render (every keystroke), so React unmounted and recreated both buttons each time.

@@ -18,6 +18,11 @@ const nextConfig = {
     deviceSizes: [569, 640, 750, 828, 889, 1080, 1200, 1280, 1920, 2048, 3840],
     imageSizes: [32, 48, 64, 90, 96, 128, 180, 256, 264, 384, 528],
   },
+  // The old "editar perfil" page: profile editing lives in Ajustes → Perfil. Not permanent, so the URL stays
+  // free to reuse (browsers don't cache a 307).
+  async redirects() {
+    return [{ source: '/user/edit', destination: '/settings?tab=perfil', permanent: false }];
+  },
   async headers() {
     return [
       {

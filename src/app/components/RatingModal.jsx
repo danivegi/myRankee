@@ -3,35 +3,18 @@
 // The "Puntuar juego" modal (score + optional review), shared by the game page and the home's hero
 // "Puntuar" button. Saves the rating, then the review if there's text; toasts and errors as on the game page.
 import { useState } from 'react';
-import { Anton } from 'next/font/google';
+import { anton } from '@/lib/fonts';
 import ModalPortal from '@/app/components/ModalPortal';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useToast } from './ToastProvider';
+import { IconStar, IconStarHalf } from './icons';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
 
 export function fireAchievementToasts(newAchievements, addAchievementToast) {
   if (!Array.isArray(newAchievements)) return;
   newAchievements.forEach((a, i) => {
     setTimeout(() => addAchievementToast({ title: a.title, tier: a.tier, code: a.key }), i * 600);
   });
-}
-
-export function IconStar({ size = 16, fill = 'none', color = 'currentColor' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-    </svg>
-  );
-}
-
-export function IconStarHalf({ size = 16, color = '#A855F7' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 17.8 5.8 21 7 14.1 2 9.3l7-.8L12 2" fill={color} />
-      <path d="M12 2v15.8" />
-    </svg>
-  );
 }
 
 // ── Interactive star picker ───────────────────────────────────────────────────

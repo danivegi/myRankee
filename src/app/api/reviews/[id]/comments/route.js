@@ -1,7 +1,7 @@
 import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { blockedIdsFor, interactionBlockedResponse } from '@/lib/blocks';
-import { createNotification } from '@/lib/init-notifications';
+import { createNotification } from '@/lib/notifications';
 import { checkSharedRateLimit, checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, commentSchema, validationErrorResponse } from '@/lib/validation';
 import { sanitizeText } from '@/lib/sanitize';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import Link from 'next/link';
 import Avatar from '@/app/components/Avatar';
 import ReportModal from './ReportModal';
@@ -68,7 +68,9 @@ export default function ReviewCommentsSection({
     return Array.isArray(data?.comments) ? data : null;
   }
 
-  useEffect(() => {
+  // First page for this review. An effect event: it reports the count through the CURRENT onCountChange
+  // (the parent may have re-rendered since the effect started), not the one from the first render.
+  const loadFirstPage = useEffectEvent(() => {
     // With the token, comments by users you blocked aren't returned.
     fetchPage(null)
       .then((data) => {
@@ -79,6 +81,10 @@ export default function ReviewCommentsSection({
         onCountChange?.(data.total);
       })
       .catch(() => setComments([]));
+  });
+
+  useEffect(() => {
+    loadFirstPage();
   }, [reviewId]);
 
   async function loadMore() {

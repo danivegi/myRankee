@@ -2,18 +2,29 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import pool from '@/lib/db';
 import { checkPassword } from '@/lib/password';
-import { logSecurityEvent } from '@/lib/init-auth';
-import { createDefaultNotificationPreferences } from '@/lib/init-notifications';
+import { logSecurityEvent } from '@/lib/security-log';
+import { createDefaultNotificationPreferences } from '@/lib/notifications';
 import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, userRegistrationSchema, validationErrorResponse } from '@/lib/validation';
 import { verifyCaptcha } from '@/lib/captcha';
 import { EMAIL_SEND_FAILED, EmailSendError, maskEmail, sendVerificationEmail } from '@/lib/email';
 import { DISPOSABLE_EMAIL_ERROR, isDisposableEmail } from '@/lib/email-policy';
 
+// Usernames nobody can register. Usernames are only set here (there's no username change), and compared
+// lower-cased.
 const BANNED_USERNAMES = new Set([
+  // Impersonation / confusing names
   'admin','administrator','mod','moderator','support','staff',
   'system','root','superuser','null','undefined','anonymous','guest',
   'bot','spam','test','abuse','security','api','www','mail',
+  // Fixed routes that would shadow a profile. /user/<username> (web, app deep links) and
+  // /api/users/<username> (profile API used by web and app): a fixed route next to the dynamic segment wins,
+  // so a user with one of these names could never open their own profile.
+  //   /user/edit                → redirect to Ajustes (next.config.mjs)
+  //   /api/users/{avatar,banner,email,password,profile,search}
+  // Fixed routes with a hyphen (delete-account, export-data, notification-preferences, social-links) can't
+  // clash: usernames only allow letters, digits and "_". Add new fixed routes under /user/ or /api/users/ here.
+  'edit','avatar','banner','email','password','profile','search',
 ]);
 
 // Case-insensitive, like login (LOWER(email) / LOWER(username)) and the unique indexes on users.

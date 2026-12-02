@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import pool from '@/lib/db';
 import { formatScore } from '@/lib/format-score';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import IgdbImage from '@/app/components/IgdbImage';
 import Navbar from '@/app/components/Navbar';
 import GameInteractions from '@/app/components/GameInteractions';
@@ -11,8 +11,6 @@ import { queryIGDBCached } from '@/lib/cache';
 import { translateGenre, translatePlatform } from '@/lib/translations';
 import { getTranslatedSummary } from '@/lib/game-translations';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 const COVER_BLUR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScAAAAAElFTkSuQmCC';
 

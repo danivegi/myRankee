@@ -1,7 +1,7 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { interactionBlockedResponse } from '@/lib/blocks';
-import { createNotification, deleteToggleNotification } from '@/lib/init-notifications';
+import { createNotification, deleteToggleNotification } from '@/lib/notifications';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
 import { checkSharedRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 

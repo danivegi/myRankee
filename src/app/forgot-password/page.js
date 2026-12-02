@@ -1,12 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 export default function ForgotPasswordPage() {
   const [email,   setEmail]   = useState('');

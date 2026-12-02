@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import Image from 'next/image';
 import { getAchievementImage } from '@/lib/achievement-images';
 
@@ -36,10 +36,8 @@ function AchievementOverlay({ title, tier, code, onClose }) {
   const isLegend   = tier === 'legendario';
   const hasFiredRef = useRef(false);
 
-  useEffect(() => {
-    if (hasFiredRef.current) return;
-    hasFiredRef.current = true;
-
+  // Confetti once per achievement toast, with this toast's tier and colour.
+  const fireConfetti = useEffectEvent(() => {
     async function fire() {
       try {
         const confetti = (await import('canvas-confetti')).default;
@@ -64,6 +62,12 @@ function AchievementOverlay({ title, tier, code, onClose }) {
     }
 
     fire();
+  });
+
+  useEffect(() => {
+    if (hasFiredRef.current) return;
+    hasFiredRef.current = true;
+    fireConfetti();
   }, []);
 
   return (

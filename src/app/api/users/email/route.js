@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { EMAIL_SEND_FAILED, EmailSendError, sendEmailChangeNotice, sendEmailChangeVerification } from '@/lib/email';
 import { DISPOSABLE_EMAIL_ERROR, isDisposableEmail } from '@/lib/email-policy';
-import { logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/security-log';
 import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
 // Each request sends two emails: at most 3 requests per user per hour.

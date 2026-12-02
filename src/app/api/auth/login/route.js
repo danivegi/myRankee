@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { signToken } from '@/lib/auth';
 import pool from '@/lib/db';
-import { logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/security-log';
 import { validate, userLoginSchema, validationErrorResponse } from '@/lib/validation';
 import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { sanitizeUser } from '@/lib/sanitize';
@@ -29,7 +29,12 @@ export async function POST(request) {
 
   const window = new Date(Date.now() - 15 * 60 * 1000);
 
-  await pool.query(`DELETE FROM login_attempts WHERE attempted_at < $1`, [window]);
+  // Only the last 15 minutes count (every query below filters by `window`), so older rows are just
+  // housekeeping: ~1 login in 50 deletes them instead of every one.
+  if (Math.random() < 0.02) {
+    await pool.query(`DELETE FROM login_attempts WHERE attempted_at < $1`, [window])
+      .catch((e) => console.error('[login] attempts cleanup failed:', e.message));
+  }
 
   // Lockout is keyed by identifier + IP, so many users behind one mobile-carrier
   // IP don't lock each other out. The IP-only count is a high safety net.

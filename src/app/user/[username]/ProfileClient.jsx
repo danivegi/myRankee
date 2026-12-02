@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
 import { BANNER_FADE } from '@/lib/banner-style';
+import { IconStar, IconStarHalf } from '@/app/components/icons';
 import ModalPortal from '@/app/components/ModalPortal';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
 import FollowToggleButton from '@/app/components/FollowToggleButton';
 import dynamic from 'next/dynamic';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
@@ -23,27 +24,8 @@ const StatsTab = dynamic(() => import('./StatsTab'), { ssr: false, loading: () =
 const ShareModal = dynamic(() => import('@/app/components/ShareModal'), { ssr: false });
 const ReportModal = dynamic(() => import('@/app/components/ReportModal'), { ssr: false });
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
-
-function IconStar({ size = 14, color = '#A855F7', fill = '#A855F7' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-    </svg>
-  );
-}
-
-function IconStarHalf({ size = 14, color = '#A855F7' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 17.8 5.8 21 7 14.1 2 9.3l7-.8L12 2" fill="#A855F7" />
-      <path d="M12 2v15.8" />
-    </svg>
-  );
-}
 
 function IconX({ size = 18 }) {
   return (
@@ -94,7 +76,7 @@ function StarRating({ value, size = 14 }) {
   const empty = 5 - full - (half ? 1 : 0);
   return (
     <div className="flex items-center gap-0.5">
-      {Array.from({ length: full  }).map((_, i) => <IconStar     key={`f${i}`} size={size} />)}
+      {Array.from({ length: full  }).map((_, i) => <IconStar     key={`f${i}`} size={size} fill="#A855F7" color="#A855F7" />)}
       {half &&                                       <IconStarHalf              size={size} />}
       {Array.from({ length: empty }).map((_, i) => <IconStar     key={`e${i}`} size={size} color="#3F3F46" fill="#3F3F46" />)}
     </div>
@@ -1178,14 +1160,16 @@ function FavCard({ fav, isOwner, onRemove }) {
 
 function TopGamePickModal({ topGames, onSelect, onClose }) {
   const [query,   setQuery]   = useState('');
-  const [results, setResults] = useState([]);
+  const [found,   setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const timerRef = useRef(null);
 
+  // Games already in the Top 5 are left out (filtered here, so it follows the current Top 5).
   const occupiedIds = new Set(topGames.map((g) => g.igdb_game_id));
+  const results = found.filter((g) => !occupiedIds.has(g.id));
 
   useEffect(() => {
-    if (!query.trim()) { setResults([]); return; }
+    if (!query.trim()) return; // emptying the box clears the results (input onChange)
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(async () => {
       setSearching(true);
@@ -1193,7 +1177,7 @@ function TopGamePickModal({ topGames, onSelect, onClose }) {
         const res = await fetch(`/api/games/search?q=${encodeURIComponent(query.trim())}`);
         if (res.ok) {
           const data = await res.json();
-          setResults((Array.isArray(data?.games) ? data.games : []).filter((g) => !occupiedIds.has(g.id)));
+          setResults(Array.isArray(data?.games) ? data.games : []);
         }
       } catch {
         setResults([]);
@@ -1227,7 +1211,10 @@ function TopGamePickModal({ topGames, onSelect, onClose }) {
           autoFocus
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (!e.target.value.trim()) setResults([]);
+          }}
           placeholder="Buscar juego..."
           className="bg-[#0A0A0A] border border-[#1A1A1A] rounded-lg px-4 py-2.5 text-white text-sm placeholder:text-[#71717A] focus:outline-none focus:border-[#A855F7] transition-colors"
         />

@@ -3,15 +3,13 @@
 import { useState, useEffect, useRef } from 'react';
 import ModalPortal from '@/app/components/ModalPortal';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import Navbar from '@/app/components/Navbar';
 import Avatar from '@/app/components/Avatar';
 import { useToast } from '@/app/components/ToastProvider';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 const TABS = [
   // Key/slug stay "populares" (links and the mobile app use them); it ranks lists trending this week.

@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import { bumpTokenVersion, requireUser, signToken } from '@/lib/auth';
 import pool from '@/lib/db';
 import { checkPassword } from '@/lib/password';
-import { logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/security-log';
 import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
 export async function PUT(request) {

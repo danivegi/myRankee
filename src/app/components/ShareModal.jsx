@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import ModalPortal from '@/app/components/ModalPortal';
 import { formatScore } from '@/lib/format-score';
 import { toPng } from 'html-to-image';
@@ -93,6 +93,7 @@ function GameShareCard({ gameName, gameCover, gameYear, gameGenre, gameSummary, 
       {/* Game cover */}
       {gameCover && (
         <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- plain <img> on purpose: html-to-image captures this card into a PNG, and next/image's lazy, optimised <img> wouldn't be in the capture */}
           <img
             src={gameCover} alt=""
             style={{ position: 'absolute', left: 0, top: 0, width: 230, height: 600, objectFit: 'cover' }}
@@ -217,6 +218,7 @@ function ShareCard({ gameName, gameCover, gameYear, gameGenre, userScore, review
       {/* Game cover */}
       {gameCover && (
         <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- plain <img> on purpose: html-to-image captures this card into a PNG, and next/image's lazy, optimised <img> wouldn't be in the capture */}
           <img
             src={gameCover} alt=""
             style={{ position: 'absolute', left: 0, top: 0, width: 230, height: 600, objectFit: 'cover' }}
@@ -397,10 +399,12 @@ export default function ShareModal({
       .then((r) => r.json())
       .then((data) => setCommunityStats(data))
       .catch(() => setCommunityStats({ avg_score: null, total_ratings: 0 }));
-  }, [isGame, gameId]);
+  }, [isGame, gameId, communityStats]);
 
-  // Generate image once: tab is active, cover loaded, stats ready (for game shares)
-  useEffect(() => {
+  // Generate image once: tab is active, cover loaded, stats ready (for game shares). An effect event: it
+  // reads the current generating/imgDataUrl, but only the listed triggers start it (re-running when
+  // `generating` flips back after a failure would retry in a loop; "Reintentar" bumps retryCount instead).
+  const generateCard = useEffectEvent(() => {
     if (activeTab !== 'Tarjeta' || imgDataUrl || generating) return;
     if (isGame && communityStats === null) return;
     if (!imageLoaded) return;
@@ -414,6 +418,10 @@ export default function ShareModal({
       .catch(() => toPng(cardRef.current, opts))
       .then((url) => { setImgDataUrl(url); setGenerating(false); })
       .catch(() => { setGenError(true); setGenerating(false); });
+  });
+
+  useEffect(() => {
+    generateCard();
   }, [activeTab, communityStats, imageLoaded, retryCount]);
 
   function recordShare() {
@@ -573,6 +581,7 @@ export default function ShareModal({
                       </button>
                     </div>
                   ) : imgDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- the generated PNG (a data: URL): nothing for next/image to optimise
                     <img src={imgDataUrl} alt="Share card preview" className="w-full h-full object-cover" />
                   ) : null}
                 </div>

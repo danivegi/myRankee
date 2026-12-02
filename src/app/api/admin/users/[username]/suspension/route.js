@@ -1,8 +1,8 @@
 import { requireAdmin } from '@/lib/auth';
 import pool from '@/lib/db';
 import { getIp } from '@/lib/rate-limit';
-import { logSecurityEvent } from '@/lib/init-auth';
-import { createNotification } from '@/lib/init-notifications';
+import { logSecurityEvent } from '@/lib/security-log';
+import { createNotification } from '@/lib/notifications';
 
 /**
  * DELETE /api/admin/users/:username/suspension (admin) → { message, username }

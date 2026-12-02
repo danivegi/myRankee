@@ -1,9 +1,7 @@
 import Link from 'next/link';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Navbar from '@/app/components/Navbar';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 export const metadata = {
   title: 'Términos de Servicio',
@@ -187,8 +185,8 @@ export default function TermsPage() {
 
             <Section id="responsabilidad" title="Limitación de responsabilidad">
               <P>
-                MyRankee se ofrece <strong className="text-white">"tal cual"</strong> y{' '}
-                <strong className="text-white">"según disponibilidad"</strong>. No garantizamos que el
+                MyRankee se ofrece <strong className="text-white">&quot;tal cual&quot;</strong> y{' '}
+                <strong className="text-white">&quot;según disponibilidad&quot;</strong>. No garantizamos que el
                 servicio sea ininterrumpido, seguro o libre de errores.
               </P>
               <ul className="flex flex-col gap-1.5">

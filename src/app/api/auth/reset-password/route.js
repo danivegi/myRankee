@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import pool from '@/lib/db';
 import { bumpTokenVersion } from '@/lib/auth';
 import { checkPassword } from '@/lib/password';
-import { logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/security-log';
 import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, passwordResetSchema, validationErrorResponse } from '@/lib/validation';
 

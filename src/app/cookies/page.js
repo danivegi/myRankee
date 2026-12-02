@@ -1,9 +1,7 @@
 import Link from 'next/link';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Navbar from '@/app/components/Navbar';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 export const metadata = {
   title: 'Política de Cookies',
@@ -90,7 +88,7 @@ export default function CookiesPage() {
                 tu sesión iniciada o tus preferencias.
               </P>
               <P>
-                En la práctica, MyRankee utiliza exclusivamente <strong className="text-white">localStorage</strong> — almacenamiento local del navegador que funciona de forma similar a las cookies pero que no se envía automáticamente al servidor. <strong className="text-white">No instalamos ninguna cookie HTTP</strong> en tu dispositivo. Esta política emplea el término "cookies" en el sentido amplio habitual en este tipo de documentos, para referirnos también a este almacenamiento local equivalente.
+                En la práctica, MyRankee utiliza exclusivamente <strong className="text-white">localStorage</strong> — almacenamiento local del navegador que funciona de forma similar a las cookies pero que no se envía automáticamente al servidor. <strong className="text-white">No instalamos ninguna cookie HTTP</strong> en tu dispositivo. Esta política emplea el término &quot;cookies&quot; en el sentido amplio habitual en este tipo de documentos, para referirnos también a este almacenamiento local equivalente.
               </P>
             </Section>
 

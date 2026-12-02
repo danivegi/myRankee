@@ -1,34 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { formatScore } from '@/lib/format-score';
+import { IconStar, IconStarHalf } from '@/app/components/icons';
 
-function IconStar({ size = 16, fill = 'none', color = 'currentColor' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-    </svg>
-  );
-}
-
-function IconStarHalf({ size = 16, color = '#A855F7' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 17.8 5.8 21 7 14.1 2 9.3l7-.8L12 2" fill={color} />
-      <path d="M12 2v15.8" />
-    </svg>
-  );
+function subscribeNothing() { return () => {}; }
+function readSignedIn() {
+  try { return !!localStorage.getItem('token'); } catch { return false; }
 }
 
 // undefined = still loading, null = logged in but no rating, number = has rating
 export default function PersonalRating({ gameId }) {
-  const [score,    setScore]    = useState(undefined);
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [score, setScore] = useState(undefined);
+  // false on the server and during hydration, so the SSR markup matches; the real value right after.
+  const loggedIn = useSyncExternalStore(subscribeNothing, readSignedIn, () => false);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
-    if (!token) { setLoggedIn(false); setScore(null); return; }
-    setLoggedIn(true);
+    if (!token) return;
     fetch(`/api/ratings?igdb_game_id=${gameId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })

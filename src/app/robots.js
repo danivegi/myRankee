@@ -3,7 +3,7 @@ export default function robots() {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/api/', '/settings', '/user/edit'],
+      disallow: ['/api/', '/settings'],
     },
     sitemap: 'https://myrankee.com/sitemap.xml',
   };

@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
-import { logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/security-log';
 
 export async function DELETE(request) {
   const session = await requireUser(request);

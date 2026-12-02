@@ -1,26 +1,34 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 
+// Consent lives in localStorage: read it as an external store (nothing on the server, so the banner is
+// never in the static HTML). It only changes through accept() below, hence no subscription.
+function subscribeNothing() { return () => {}; }
+function readAccepted() {
+  try { return localStorage.getItem('cookie_consent') === 'accepted'; } catch { return false; }
+}
+
 export default function CookieBanner() {
-  const [visible, setVisible] = useState(false);
+  const accepted = useSyncExternalStore(subscribeNothing, readAccepted, () => true);
+  const [closed,  setClosed]  = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem('cookie_consent') === 'accepted') return;
-    setVisible(true);
-    // Small delay so the slide-up animation plays after mount
-    requestAnimationFrame(() => setMounted(true));
-  }, []);
+    if (accepted) return;
+    // Next frame, so the slide-up animation plays after mount.
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, [accepted]);
 
   function accept() {
     localStorage.setItem('cookie_consent', 'accepted');
     setMounted(false);
-    setTimeout(() => setVisible(false), 300);
+    setTimeout(() => setClosed(true), 300);
   }
 
-  if (!visible) return null;
+  if (accepted || closed) return null;
 
   return (
     <div

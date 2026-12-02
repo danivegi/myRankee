@@ -18,7 +18,6 @@ export function sanitizeText(str) {
 // Pass `{ includeEmail: true }` only for the authenticated user's own profile.
 export function sanitizeUser(user, { includeEmail = false } = {}) {
   if (!user) return null;
-  // eslint-disable-next-line no-unused-vars
   const { password_hash, email_verified, email, ...publicFields } = user;
   if (includeEmail) return { ...publicFields, email };
   return publicFields;

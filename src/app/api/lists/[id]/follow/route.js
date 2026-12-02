@@ -1,7 +1,7 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { interactionBlockedResponse } from '@/lib/blocks';
-import { createNotification, deleteToggleNotification } from '@/lib/init-notifications';
+import { createNotification, deleteToggleNotification } from '@/lib/notifications';
 
 /**
  * Follow / unfollow a list → { following, followers_count }.

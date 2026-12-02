@@ -108,7 +108,6 @@ export default function AdminReportsPage() {
   }, [router]);
 
   useEffect(() => { fetchReports(); }, [fetchReports]);
-  useEffect(() => { setPage(1); }, [status]);
 
   // "Quitar suspensión": the author of the reported content gets their account back.
   async function handleUnsuspend() {
@@ -195,7 +194,7 @@ export default function AdminReportsPage() {
           {STATUS_TABS.map((tab) => (
             <button
               key={tab.value}
-              onClick={() => setStatus(tab.value)}
+              onClick={() => { setStatus(tab.value); setPage(1); }}
               className="px-4 py-2.5 text-sm font-medium transition-colors relative"
               style={status === tab.value
                 ? { color: '#A855F7', borderBottom: '2px solid #A855F7', marginBottom: '-1px' }
@@ -300,7 +299,7 @@ export default function AdminReportsPage() {
           <div className="w-full max-w-sm rounded-2xl border border-[#1A1A1A] bg-[#111111] p-6 flex flex-col gap-5">
             <h3 className="text-white font-semibold">Confirmar acción</h3>
             <p className="text-[#9CA3AF] text-sm">
-              ¿Aplicar "<strong className="text-white">{ACTION_LABELS[actionModal.action]}</strong>" al reporte #{actionModal.reportId}?
+              ¿Aplicar &quot;<strong className="text-white">{ACTION_LABELS[actionModal.action]}</strong>&quot; al reporte #{actionModal.reportId}?
               {actionModal.action === 'suspend_user' && (
                 <span className="block mt-2 text-red-400 text-xs">Esta acción suspenderá la cuenta del usuario.</span>
               )}

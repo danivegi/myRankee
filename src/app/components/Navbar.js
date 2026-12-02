@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ModalPortal from '@/app/components/ModalPortal';
 import { useRouter, usePathname } from 'next/navigation';
-import { Inter } from 'next/font/google';
+import { inter } from '@/lib/fonts';
 import Image from 'next/image';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
@@ -11,7 +11,6 @@ import Avatar from '@/app/components/Avatar';
 import { parseDbDate } from '@/lib/dateUtils';
 import { getAchievementImage } from '@/lib/achievement-images';
 
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 // ── Icons ──────────────────────────────────────────────────────────────────────
 
@@ -63,7 +62,7 @@ function SearchBox({ onClose }) {
   useEffect(() => { inputRef.current?.focus(); }, []);
 
   useEffect(() => {
-    if (!query.trim()) { setGames([]); setUsers([]); return; }
+    if (!query.trim()) return; // emptying the box clears the results (input onChange)
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(async () => {
       setLoading(true);
@@ -114,7 +113,10 @@ function SearchBox({ onClose }) {
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!e.target.value.trim()) { setGames([]); setUsers([]); }
+            }}
             onKeyDown={handleKeyDown}
             placeholder="Buscar juegos y usuarios..."
             className="flex-1 bg-transparent text-white text-base placeholder:text-[#3F3F46] outline-none caret-[#A855F7]"

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useToast } from '@/app/components/ToastProvider';
 import { useRouter } from 'next/navigation';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import Avatar from '@/app/components/Avatar';
@@ -13,8 +13,6 @@ import ReviewCommentsSection from '@/app/components/ReviewCommentsSection';
 import ShareModal from '@/app/components/ShareModal';
 import ReportModal from '@/app/components/ReportModal';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -293,8 +291,12 @@ function TrendingSidebar({ items }) {
 function SuggestionsSidebar({ initialItems, token }) {
   const { addToast } = useToast();
   const [items, setItems] = useState(initialItems);
-
-  useEffect(() => { setItems(initialItems); }, [initialItems]);
+  // New suggestions from the feed replace the local list (adjusted during render, no effect).
+  const [shownInitial, setShownInitial] = useState(initialItems);
+  if (shownInitial !== initialItems) {
+    setShownInitial(initialItems);
+    setItems(initialItems);
+  }
 
   async function handleFollow(username) {
     if (!token) return;
@@ -348,7 +350,12 @@ function SuggestionsSidebar({ initialItems, token }) {
 function MobileSuggestionsBlock({ initialItems, token }) {
   const { addToast } = useToast();
   const [items, setItems] = useState(initialItems);
-  useEffect(() => { setItems(initialItems); }, [initialItems]);
+  // New suggestions from the feed replace the local list (adjusted during render, no effect).
+  const [shownInitial, setShownInitial] = useState(initialItems);
+  if (shownInitial !== initialItems) {
+    setShownInitial(initialItems);
+    setItems(initialItems);
+  }
 
   async function handleFollow(username) {
     if (!token) return;
@@ -471,7 +478,7 @@ export default function FeedPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setCurrentUser(d?.user ?? null))
       .catch(() => {});
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (!token) return;

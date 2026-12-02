@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { Anton } from 'next/font/google';
+import { anton } from '@/lib/fonts';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
 
 const COLUMNS = [
   {

@@ -1,6 +1,6 @@
 import { bumpTokenVersion, requireUser, signToken } from '@/lib/auth';
 import { checkSharedRateLimit, getIp, rateLimitResponse, writeLimitKey } from '@/lib/rate-limit';
-import { logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/security-log';
 
 // Signing out everywhere is rare: 10 per user per hour.
 const LOGOUT_ALL_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 };

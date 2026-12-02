@@ -53,6 +53,18 @@
   banner); other images in the first phone viewport `loading="eager"` with normal priority (game cover, profile avatar
   and Top 5, the first 3 covers of the home's first row); everything else lazy (next/image default).
 - CSS is inlined (`experimental.inlineCss`). Fonts: Inter (body), Anton (titles), Geist Mono (`font-mono`).
+  Anton and Inter are declared once in `src/lib/fonts.js` (`import { anton, inter } from '@/lib/fonts'`); never call
+  `Anton()`/`Inter()` in a page. Geist Mono is set up in the root layout.
+
+## Shared code
+
+- Star icons: `IconStar` / `IconStarHalf` in `src/app/components/icons.jsx` (pass size and colours explicitly).
+- `src/lib/security-log.js` (`logSecurityEvent`), `src/lib/notifications.js` (create/delete notifications, default
+  preferences). `/user/edit` is a redirect to Ajustes → Perfil (`next.config.mjs`).
+- Reserved usernames (`BANNED_USERNAMES`, `api/auth/register/route.js`) include every fixed route under `/user/` and
+  `/api/users/` without a hyphen: a new fixed route there must be added to the list.
+- Effects that must run only on their trigger but read other props/functions use `useEffectEvent` (React 19.2), not
+  missing dependencies.
 
 ## Rating & sign-in flows
 

@@ -7,10 +7,9 @@ import { formatScore } from '@/lib/format-score';
 import Image from 'next/image';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
-import { Anton } from 'next/font/google';
+import { anton } from '@/lib/fonts';
 import Navbar from './components/Navbar';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
 
 // The game page's rating modal, loaded only when someone presses "Puntuar".
 const QuickRateModal = dynamic(() => import('./components/QuickRateModal'), { ssr: false });

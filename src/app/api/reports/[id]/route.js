@@ -1,7 +1,7 @@
 import { requireAdmin } from '@/lib/auth';
 import pool from '@/lib/db';
 import { expireTags, TAGS } from '@/lib/cache';
-import { createNotification } from '@/lib/init-notifications';
+import { createNotification } from '@/lib/notifications';
 
 const VALID_ACTIONS = new Set(['dismiss', 'warn', 'delete_content', 'suspend_user']);
 

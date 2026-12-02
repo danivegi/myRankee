@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import pool from '@/lib/db';
-import { logSecurityEvent } from '@/lib/init-auth';
+import { logSecurityEvent } from '@/lib/security-log';
 import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 
 const INVALID = { error: 'Enlace inválido o ya utilizado' };

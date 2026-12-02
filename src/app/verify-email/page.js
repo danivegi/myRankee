@@ -2,17 +2,16 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Link from 'next/link';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 export default function VerifyEmailPage() {
   const searchParams = useSearchParams();
   const router       = useRouter();
-  const [status,   setStatus]   = useState('loading'); // 'loading' | 'success' | 'error'
-  const [errorMsg, setErrorMsg] = useState('');
+  const token        = searchParams.get('token');
+  const [status,   setStatus]   = useState(token ? 'loading' : 'error'); // 'loading' | 'success' | 'error'
+  const [errorMsg, setErrorMsg] = useState(token ? '' : 'No se encontró el token de verificación.');
   const hasFetched = useRef(false);
 
   useEffect(() => {
@@ -20,12 +19,7 @@ export default function VerifyEmailPage() {
     if (hasFetched.current) return;
     hasFetched.current = true;
 
-    const token = searchParams.get('token');
-    if (!token) {
-      setErrorMsg('No se encontró el token de verificación.');
-      setStatus('error');
-      return;
-    }
+    if (!token) return; // shown as an error from the first render
     fetch(`/api/auth/verify-email?token=${encodeURIComponent(token)}`)
       .then((r) => r.json().then((d) => ({ ok: r.ok, data: d })))
       .then(({ ok, data }) => {
@@ -40,7 +34,7 @@ export default function VerifyEmailPage() {
         setErrorMsg('Error de conexión. Inténtalo de nuevo.');
         setStatus('error');
       });
-  }, [searchParams]);
+  }, [token]);
 
   useEffect(() => {
     if (status !== 'success') return;

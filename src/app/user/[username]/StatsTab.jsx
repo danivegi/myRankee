@@ -2,7 +2,7 @@
 
 // Estadísticas tab. Its own chunk (loaded with next/dynamic when the tab opens), so recharts isn't part of
 // the profile's first load.
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { formatScore } from '@/lib/format-score';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -10,6 +10,16 @@ import {
   AreaChart, Area,
 } from 'recharts';
 import StatsSkeleton from './StatsSkeleton';
+
+const DESKTOP = '(min-width: 768px)';
+function subscribeDesktop(onChange) {
+  const mq = window.matchMedia(DESKTOP);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+}
+function readDesktop() {
+  return window.matchMedia(DESKTOP).matches;
+}
 
 // ── Stats palette ─────────────────────────────────────────────────────────────
 
@@ -55,17 +65,9 @@ export default function StatsTab({ username, displayUsername, isOwner }) {
   const [stats,     setStats]     = useState(null);
   const [loading,   setLoading]   = useState(true);
   const [mounted,   setMounted]   = useState(false);
-  const [isDesktop, setIsDesktop] = useState(true); // SSR-safe default
+  const isDesktop = useSyncExternalStore(subscribeDesktop, readDesktop, () => true);
 
   useEffect(() => { setMounted(true); }, []);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    setIsDesktop(mq.matches);
-    const handler = (e) => setIsDesktop(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
 
   useEffect(() => {
     fetch(`/api/users/${username}/stats`)

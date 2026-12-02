@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import ModalPortal from '@/app/components/ModalPortal';
 import { formatScore } from '@/lib/format-score';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useRouter } from 'next/navigation';
-import { Anton, Inter } from 'next/font/google';
+import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useToast } from './ToastProvider';
@@ -14,10 +14,9 @@ import ReviewCommentsSection from './ReviewCommentsSection';
 import Avatar from './Avatar';
 import ShareModal from './ShareModal';
 import ReportModal from './ReportModal';
-import RatingModal, { fireAchievementToasts, IconStar, IconStarHalf } from './RatingModal';
+import RatingModal, { fireAchievementToasts } from './RatingModal';
+import { IconStar, IconStarHalf } from './icons';
 
-const anton = Anton({ weight: '400', subsets: ['latin'], display: 'swap' });
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -429,7 +428,9 @@ export default function GameInteractions({ gameId, gameData }) {
     }
   }
 
-  useEffect(() => {
+  // Everything the page loads for this game. An effect event: it runs when the game changes (below) and
+  // always uses the current loaders.
+  const loadAll = useEffectEvent(() => {
     const token = localStorage.getItem('token');
     if (token) {
       fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
@@ -454,6 +455,10 @@ export default function GameInteractions({ gameId, gameData }) {
         }
       }
     })();
+  });
+
+  useEffect(() => {
+    loadAll();
   }, [gameId]);
 
   // Sync current user's review content (and score from joined rating) whenever reviews load. Their
