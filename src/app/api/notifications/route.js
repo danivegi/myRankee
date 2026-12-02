@@ -1,8 +1,7 @@
 import { requireUser } from '@/lib/auth';
-import { NO_CACHE_HEADERS } from '@/lib/cache';
+import { NO_CACHE_HEADERS, queryIGDBCached } from '@/lib/cache';
 import pool from '@/lib/db';
 import { blockedIdsFor } from '@/lib/blocks';
-import { queryIGDB } from '@/lib/igdb';
 
 export async function GET(request) {
   const session = await requireUser(request);
@@ -36,7 +35,7 @@ export async function GET(request) {
   const gameNames = {};
   if (missingGameIds.length > 0) {
     try {
-      const games = await queryIGDB(
+      const games = await queryIGDBCached(
         'games',
         `fields id,name; where id = (${missingGameIds.join(',')}); limit ${missingGameIds.length};`
       );

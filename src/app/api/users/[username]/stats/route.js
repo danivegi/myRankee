@@ -1,5 +1,5 @@
 import pool from '@/lib/db';
-import { queryIGDB } from '@/lib/igdb';
+import { queryIGDBCached } from '@/lib/cache';
 import { translateGenre, translatePlatform } from '@/lib/translations';
 import { parseDbDate } from '@/lib/dateUtils';
 
@@ -52,7 +52,7 @@ export async function GET(request, { params }) {
   try {
     for (let i = 0; i < uniqueIds.length; i += CHUNK) {
       const chunk = uniqueIds.slice(i, i + CHUNK);
-      const games = await queryIGDB(
+      const games = await queryIGDBCached(
         'games',
         `fields id,genres.name,platforms.abbreviation,platforms.name;
          where id = (${chunk.join(',')});

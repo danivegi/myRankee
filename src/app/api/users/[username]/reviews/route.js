@@ -1,6 +1,7 @@
 import { optionalUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { queryIGDB, coverUrl } from '@/lib/igdb';
+import { coverUrl } from '@/lib/igdb';
+import { queryIGDBCached } from '@/lib/cache';
 import { translateGenre } from '@/lib/translations';
 
 export async function GET(request, { params }) {
@@ -47,7 +48,7 @@ export async function GET(request, { params }) {
   const ids = reviews.map((r) => r.igdb_game_id).join(',');
   let gameMap = {};
   try {
-    const games = await queryIGDB(
+    const games = await queryIGDBCached(
       'games',
       `fields id,name,cover.image_id,genres.name; where id = (${ids}); limit ${reviews.length};`
     );

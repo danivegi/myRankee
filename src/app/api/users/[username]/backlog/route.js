@@ -1,5 +1,6 @@
 import pool from '@/lib/db';
-import { queryIGDB, coverUrl } from '@/lib/igdb';
+import { coverUrl } from '@/lib/igdb';
+import { queryIGDBCached } from '@/lib/cache';
 
 const VALID_STATUSES = ['jugado', 'jugando', 'pendiente'];
 const VALID_SORTS    = ['recent', 'old', 'az', 'za', 'year'];
@@ -76,7 +77,7 @@ export async function GET(request, { params }) {
   const ids = entries.map((e) => e.igdb_game_id).join(',');
   let gameMap = {};
   try {
-    const games = await queryIGDB(
+    const games = await queryIGDBCached(
       'games',
       `fields id,name,cover.image_id,first_release_date,genres.name;
        where id = (${ids});
