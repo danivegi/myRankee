@@ -27,7 +27,7 @@ Known facts used below:
 | 4 | Mobile: `npx expo install --fix` (16 patch/minor bumps) | app | 1 h + iPhone smoke test | low | test on iPhone |
 | 5 | Lint: 56 → ~10 (trivial fixes + the real hook bugs) | web | 3–5 h | low | — |
 | 6 | Dead code & duplication (unused deps, fonts ×42, icons ×4, module names) | web | 2–3 h | low | — |
-| 7 | Legacy tables (`followers`, `notification_preferences`) and columns (`achievements.icon`, `reviews.likes_count`, `users.updated_at`, `review_comments.updated_at`): rename → drop | DB | 30 min + wait 3–4 weeks | low | run SQL twice |
+| 7 | Legacy tables (`followers`, `notification_preferences`) and columns (`achievements.icon`, `reviews.likes_count`, `users.updated_at`, `review_comments.updated_at`): rename → drop | DB | 30 min + wait 4 weeks | low | **rename prepared 2026-12-02** (`db/migrations/003-deprecate-legacy.sql`); export + drop not before **2026-12-30** |
 | 8 | `TIMESTAMP` → `TIMESTAMPTZ` (30 columns) | DB (+ tiny code cleanup) | 1–2 h | medium | run SQL in a quiet moment |
 | 9 | Web console warnings (font/logo preloads), deprecated `priority` | web | 1 h | low | check console after deploy |
 
@@ -134,40 +134,46 @@ For `achievements.icon`: `SELECT count(*) FILTER (WHERE icon IS NOT NULL) FROM a
 
 ### Two-step removal (with rollback)
 
-Each step is a separate file in `db/migrations/`, run by you.
+**Step A — rename (prepared 2026-12-02): `db/migrations/003-deprecate-legacy.sql`.** It has, in order:
+read-only pre-checks (row counts; foreign keys, constraints, indexes, views, triggers, RLS policies and
+functions that reference the objects), the migration in one transaction (`achievements.icon` made nullable
+first, then the two tables and four columns renamed to `_deprecated_*`), the rollback (commented out) and a
+read-only verification. Instant (brief lock per table) and reversible. No web or app code reads or writes any of
+these objects, and the data export doesn't include them. After it, `db/check-schema.sql` must return no rows
+(it now reports any legacy object still under its old name).
 
-**Step A — rename (instant, reversible).** Takes a brief ACCESS EXCLUSIVE lock (milliseconds on an idle table).
-```sql
-BEGIN;
-SET LOCAL lock_timeout = '5s';
-ALTER TABLE public.followers                RENAME TO _deprecated_followers;
-ALTER TABLE public.notification_preferences RENAME TO _deprecated_notification_preferences;
-ALTER TABLE public.achievements ALTER COLUMN icon DROP NOT NULL;  -- a rename alone keeps the NOT NULL trap
-ALTER TABLE public.achievements    RENAME COLUMN icon        TO _deprecated_icon;
-ALTER TABLE public.reviews         RENAME COLUMN likes_count TO _deprecated_likes_count;
-ALTER TABLE public.users           RENAME COLUMN updated_at  TO _deprecated_updated_at;
-ALTER TABLE public.review_comments RENAME COLUMN updated_at  TO _deprecated_updated_at;
-COMMIT;
-```
-Rollback: the same statements reversed (`RENAME TO followers`, `RENAME COLUMN _deprecated_icon TO icon`; leave
-`icon` nullable, since nothing writes it).
-Watch Vercel logs for `relation "followers" does not exist` / `column "icon" does not exist` for 3–4 weeks.
+Watch Vercel logs for `relation "followers" does not exist` / `column "icon" does not exist` (or `likes_count`,
+`updated_at` on users/review_comments) until the drop date.
 
-**Step B — drop (after 3–4 weeks without errors).** Export first (Supabase Table editor → Export CSV), because
-the free plan has no point-in-time restore.
-```sql
-BEGIN;
-DROP TABLE public._deprecated_followers;
-DROP TABLE public._deprecated_notification_preferences;
-ALTER TABLE public.achievements    DROP COLUMN _deprecated_icon;
-ALTER TABLE public.reviews         DROP COLUMN _deprecated_likes_count;
-ALTER TABLE public.users           DROP COLUMN _deprecated_updated_at;
-ALTER TABLE public.review_comments DROP COLUMN _deprecated_updated_at;
-COMMIT;
-```
-Rollback after B: recreate from the CSV export (`notification_preferences` has 6 rows; `followers` is empty).
-Then remove the four LEGACY columns from `db/schema.sql` (the legacy tables aren't documented there;
-`check-schema.sql` requires none of them).
+**Step B — drop: not before 2026-12-30** (4 weeks after the rename was prepared; count 4 weeks from the day you
+actually ran step A if later), and only if the logs showed none of those errors.
+
+1. **Export first** (the free plan has no point-in-time restore). In the Supabase SQL editor run each query and
+   use "Export → CSV" on the result; keep the files with the project's backups:
+   ```sql
+   SELECT * FROM public._deprecated_notification_preferences;                     -- 6 rows
+   SELECT * FROM public._deprecated_followers;                                     -- 0 rows (export anyway)
+   SELECT id, code, _deprecated_icon FROM public.achievements ORDER BY id;         -- 23 rows
+   SELECT id, _deprecated_likes_count FROM public.reviews ORDER BY id;
+   SELECT id, created_at, _deprecated_updated_at FROM public.users ORDER BY id;
+   SELECT id, created_at, _deprecated_updated_at FROM public.review_comments ORDER BY id;
+   ```
+2. **Drop** (one transaction):
+   ```sql
+   BEGIN;
+   SET LOCAL lock_timeout = '5s';
+   DROP TABLE public._deprecated_followers;
+   DROP TABLE public._deprecated_notification_preferences;
+   ALTER TABLE public.achievements    DROP COLUMN _deprecated_icon;
+   ALTER TABLE public.reviews         DROP COLUMN _deprecated_likes_count;
+   ALTER TABLE public.users           DROP COLUMN _deprecated_updated_at;
+   ALTER TABLE public.review_comments DROP COLUMN _deprecated_updated_at;
+   COMMIT;
+   ```
+3. **Afterwards:** remove the "Deprecated" section from `db/schema.sql` and the legacy check from
+   `db/check-schema.sql`.
+
+Rollback after B: recreate the tables/columns and re-import the CSV exports.
 
 ---
 

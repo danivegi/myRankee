@@ -17,9 +17,7 @@
 -- and NUMERIC precision of the tables from `ratings` onwards (the earlier ones are shown as plain VARCHAR).
 -- Not verified: CHECK constraints, unique/primary-key constraints (db/check-schema.sql verifies the ones the
 -- code needs) and foreign-key ON DELETE rules.
--- Legacy, unused by the code (docs/block5-plan.md, step 7): tables followers and notification_preferences
--- (not documented here); columns achievements.icon, reviews.likes_count, users.updated_at and
--- review_comments.updated_at (documented below, marked LEGACY).
+-- Legacy objects unused by the code are NOT part of the tables below: see "Deprecated" at the end of the file.
 
 -- ─── Users & auth ────────────────────────────────────────────────────────────────────────────────
 
@@ -33,7 +31,6 @@ CREATE TABLE IF NOT EXISTS users (
   avatar_url        TEXT,
   bio               TEXT,
   created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- LEGACY: never written after insert, never read
   email_verified    BOOLEAN DEFAULT false,
   terms_accepted_at TIMESTAMP,
   age_confirmed     BOOLEAN DEFAULT false,
@@ -129,7 +126,6 @@ CREATE TABLE IF NOT EXISTS reviews (
   user_id        INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id   INTEGER NOT NULL,
   content        TEXT NOT NULL,
-  likes_count    INTEGER DEFAULT 0,                -- LEGACY: never updated; the API counts review_likes
   created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   comments_count INTEGER DEFAULT 0,                -- kept in sync by the comment routes
@@ -151,8 +147,7 @@ CREATE TABLE IF NOT EXISTS review_comments (
   review_id  INTEGER REFERENCES reviews(id) ON DELETE CASCADE,
   user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
   content    TEXT NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP   -- LEGACY: comments can't be edited; never written or read
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_review_comments_review_created ON review_comments (review_id, created_at, id);
 
@@ -305,9 +300,6 @@ CREATE TABLE IF NOT EXISTS achievements (
   code              VARCHAR NOT NULL UNIQUE,
   title             VARCHAR NOT NULL,
   description       TEXT NOT NULL,
-  -- Never written or read by the code (badge images come from achievement-images.js), but NOT NULL without a
-  -- default in production: inserting a NEW achievement code would fail. Removed in block 5, step 7.
-  icon              VARCHAR NOT NULL,
   tier              VARCHAR NOT NULL,
   requirement_type  VARCHAR NOT NULL,
   requirement_value INTEGER NOT NULL,
@@ -355,3 +347,16 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   PRIMARY KEY (key, window_start)
 );
 CREATE INDEX IF NOT EXISTS idx_rate_limits_window_start ON rate_limits (window_start);
+
+-- ─── Deprecated (block 5, step 7 — db/migrations/003-deprecate-legacy.sql) ──────────────────────
+-- Unused by the web and the app. Renamed in production with the _deprecated_ prefix (instant, reversible), to
+-- be exported and dropped after 2026-12-30 (docs/block5-plan.md, step 7). Not created by this file.
+--   table  _deprecated_followers                (was followers: follower_id, following_id, created_at; 0 rows)
+--   table  _deprecated_notification_preferences (was notification_preferences: likes/comments/followers_enabled,
+--                                                updated_at; 6 rows — replaced by user_notification_preferences)
+--   column achievements._deprecated_icon        (was icon, VARCHAR NOT NULL → made nullable: badge images come
+--                                                from achievement-images.js, and the NOT NULL would make a new
+--                                                achievement's insert fail)
+--   column reviews._deprecated_likes_count      (was likes_count: never updated; the API counts review_likes)
+--   column users._deprecated_updated_at         (was updated_at: never written after signup)
+--   column review_comments._deprecated_updated_at (was updated_at: comments can't be edited)

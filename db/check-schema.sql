@@ -109,4 +109,16 @@ FROM pg_index i
 JOIN pg_class c ON c.oid = i.indexrelid
 JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND NOT i.indisvalid
+UNION ALL
+-- Legacy objects still under their old names: run db/migrations/003-deprecate-legacy.sql (block 5, step 7).
+-- After 2026-12-30 they're dropped; then their _deprecated_ names should be gone too.
+SELECT 'legacy object still in use (rename to _deprecated_)', t.table_name || COALESCE('.' || c.column_name, '')
+FROM (VALUES ('followers', NULL), ('notification_preferences', NULL), ('achievements', 'icon'),
+             ('reviews', 'likes_count'), ('users', 'updated_at'), ('review_comments', 'updated_at'))
+     AS t(table_name, column_name)
+LEFT JOIN information_schema.columns c
+  ON c.table_schema = 'public' AND c.table_name = t.table_name AND c.column_name = t.column_name
+WHERE (t.column_name IS NULL AND EXISTS (SELECT 1 FROM information_schema.tables x
+                                         WHERE x.table_schema = 'public' AND x.table_name = t.table_name))
+   OR c.column_name IS NOT NULL
 ORDER BY 1, 2;
