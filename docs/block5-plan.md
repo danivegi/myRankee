@@ -28,7 +28,7 @@ Known facts used below:
 | 5 | Lint: 56 → ~10 (trivial fixes + the real hook bugs) | web | 3–5 h | low | — |
 | 6 | Dead code & duplication (unused deps, fonts ×42, icons ×4, module names) | web | 2–3 h | low | — |
 | 7 | Legacy tables (`followers`, `notification_preferences`) and columns (`achievements.icon`, `reviews.likes_count`, `users.updated_at`, `review_comments.updated_at`): rename → drop | DB | 30 min + wait 4 weeks | low | **rename prepared 2026-12-02** (`db/migrations/003-deprecate-legacy.sql`); export + drop not before **2026-12-30** |
-| 8 | `TIMESTAMP` → `TIMESTAMPTZ` (30 columns) | DB (+ tiny code cleanup) | 1–2 h | medium | run SQL in a quiet moment |
+| 8 | `TIMESTAMP` → `TIMESTAMPTZ` (30 columns) | DB (+ tiny code cleanup) | 1–2 h | medium | **prepared 2026-12-02**: `db/migrations/004-timestamptz.sql` (run at a quiet moment), then `git apply docs/block5-step8-code-cleanup.patch` |
 | 9 | Web console warnings (font/logo preloads), deprecated `priority` | web | 1 h | low | check console after deploy |
 
 Suggested commits (one per line, in this order):
@@ -317,11 +317,27 @@ Defaults (`CURRENT_TIMESTAMP`) need no change: they evaluate to a `timestamptz` 
 
 Order between steps: run step 7 (legacy rename/drop) before or after; the two don't touch the same objects.
 
-### Code changes (after the migration, small)
+### Status and code (prepared 2026-12-02)
 
-- `db/schema.sql`: types → `TIMESTAMPTZ`; add a type check to `check-schema.sql` (no `timestamp without time zone`).
-- `src/lib/db.js`: the OID-1114 parser becomes unused → remove it (keep `parseDbDate`, harmless).
-- Nothing in the app.
+- **Migration file:** `db/migrations/004-timestamptz.sql`, with the pre-check (`SHOW timezone`, the columns with
+  each table's row count, dependent views, and a spot check of known timestamps as epochs), the four transactions,
+  the rollback (commented out) and the verification. Run the spot check before and after: the epochs must match.
+- **The current code works unchanged before, during (some tables converted, others not) and after.** Nothing to
+  deploy first:
+  - `src/lib/db.js` parses `timestamp` (OID 1114) as UTC; `timestamptz` (OID 1184) is parsed by pg with its offset.
+    Both give the same `Date`, so the JSON (ISO with `Z`) the web and the app receive is identical.
+  - `NOW()` / `INTERVAL` comparisons and JS `Date` parameters compare instants. Before, they relied on the session
+    being UTC, which it is.
+  - Keyset cursors (`created_at::text`) gain `+00`. Cursors issued before the migration, without an offset, are
+    read in the session zone (UTC), so they point to the same row. Both fit `decodeCursor`'s 40-character limit.
+  - "hace X" (`timeAgo`), Diario (month grouping in the client from the ISO string), profile stats per year, the
+    data export and the cached values: all work on `Date`s or ISO strings, so they're the same.
+  - The mobile app only sees the ISO strings: no change.
+- **After the migration:** `git apply docs/block5-step8-code-cleanup.patch`. It removes the OID-1114 parser from
+  `src/lib/db.js`, which nothing reads any more (only the `_deprecated_` columns are still `timestamp`). Keep
+  `parseDbDate` as a harmless safety net. Then run lint and the build.
+- `db/schema.sql` already shows `TIMESTAMPTZ` for all 30 columns. `db/check-schema.sql` reports any remaining
+  `timestamp without time zone` column (outside `_deprecated_`) until the migration runs.
 
 ### Risks
 

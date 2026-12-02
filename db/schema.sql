@@ -18,6 +18,8 @@
 -- Not verified: CHECK constraints, unique/primary-key constraints (db/check-schema.sql verifies the ones the
 -- code needs) and foreign-key ON DELETE rules.
 -- Legacy objects unused by the code are NOT part of the tables below: see "Deprecated" at the end of the file.
+-- Every timestamp is TIMESTAMPTZ (db/migrations/004-timestamptz.sql, block 5 step 8; until it runs, 30 of them are
+-- still `timestamp without time zone` in production — UTC wall-clock values, converted with AT TIME ZONE 'UTC').
 
 -- ─── Users & auth ────────────────────────────────────────────────────────────────────────────────
 
@@ -30,9 +32,9 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash     VARCHAR(255) NOT NULL,
   avatar_url        TEXT,
   bio               TEXT,
-  created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at        TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   email_verified    BOOLEAN DEFAULT false,
-  terms_accepted_at TIMESTAMP,
+  terms_accepted_at TIMESTAMPTZ,
   age_confirmed     BOOLEAN DEFAULT false,
   is_suspended      BOOLEAN DEFAULT false,
   suspended_reason  TEXT,
@@ -47,18 +49,18 @@ CREATE TABLE IF NOT EXISTS email_verifications (
   id         SERIAL PRIMARY KEY,
   user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
   token      VARCHAR(255) UNIQUE NOT NULL,
-  expires_at TIMESTAMP NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
   used       BOOLEAN NOT NULL DEFAULT false,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS password_resets (
   id         SERIAL PRIMARY KEY,
   user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
   token      VARCHAR(255) UNIQUE NOT NULL,
-  expires_at TIMESTAMP NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
   used       BOOLEAN DEFAULT false,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Pending email changes: users.email only changes when the link sent to the new address is opened.
@@ -80,7 +82,7 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   email        VARCHAR(255) NOT NULL,
   ip_address   VARCHAR(45),
   successful   BOOLEAN DEFAULT false,
-  attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  attempted_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_login_attempts_email ON login_attempts (email, attempted_at);
 CREATE INDEX IF NOT EXISTS idx_login_attempts_ip    ON login_attempts (ip_address, attempted_at);
@@ -92,7 +94,7 @@ CREATE TABLE IF NOT EXISTS security_logs (
   ip_address VARCHAR(45),
   user_agent TEXT,
   metadata   JSONB,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_security_logs_user  ON security_logs (user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_security_logs_event ON security_logs (event_type, created_at);
@@ -103,7 +105,7 @@ CREATE TABLE IF NOT EXISTS registration_attempts (
   ip_address VARCHAR(45) NOT NULL,
   email      VARCHAR(255),
   successful BOOLEAN DEFAULT false,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_reg_attempts_ip ON registration_attempts (ip_address, created_at);
 
@@ -114,8 +116,8 @@ CREATE TABLE IF NOT EXISTS ratings (
   user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
   score        NUMERIC(3,1) NOT NULL,              -- 0–5 in 0.5 steps
-  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, igdb_game_id)                   -- POST /api/ratings upserts on it
 );
 CREATE INDEX IF NOT EXISTS idx_ratings_game    ON ratings (igdb_game_id);
@@ -126,8 +128,8 @@ CREATE TABLE IF NOT EXISTS reviews (
   user_id        INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id   INTEGER NOT NULL,
   content        TEXT NOT NULL,
-  created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at     TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  updated_at     TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   comments_count INTEGER DEFAULT 0,                -- kept in sync by the comment routes
   shares_count   INTEGER NOT NULL DEFAULT 0,       -- POST /api/reviews/:id/share
   UNIQUE (user_id, igdb_game_id)                   -- one review per user and game (server upsert)
@@ -147,7 +149,7 @@ CREATE TABLE IF NOT EXISTS review_comments (
   review_id  INTEGER REFERENCES reviews(id) ON DELETE CASCADE,
   user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
   content    TEXT NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_review_comments_review_created ON review_comments (review_id, created_at, id);
 
@@ -156,8 +158,8 @@ CREATE TABLE IF NOT EXISTS backlog (
   user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
   status       VARCHAR,                            -- jugado | jugando | pendiente
-  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, igdb_game_id)
 );
 CREATE INDEX IF NOT EXISTS idx_backlog_game ON backlog (igdb_game_id);
@@ -166,7 +168,7 @@ CREATE TABLE IF NOT EXISTS favorite_games (
   id           SERIAL PRIMARY KEY,
   user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
-  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, igdb_game_id)
 );
 
@@ -176,7 +178,7 @@ CREATE TABLE IF NOT EXISTS favorite_games_top (
   user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
   position     SMALLINT NOT NULL,                  -- 1–5 (a CHECK, if any, isn't verified)
-  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, position)
 );
 
@@ -187,7 +189,7 @@ CREATE TABLE IF NOT EXISTS activity (
   type         VARCHAR NOT NULL,
   igdb_game_id INTEGER NOT NULL,
   metadata     JSONB,
-  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Created by the old ensureTable (src/lib/game-translations.js): Spanish synopsis cache.
@@ -195,7 +197,7 @@ CREATE TABLE IF NOT EXISTS game_translations (
   igdb_game_id     INTEGER PRIMARY KEY,
   summary_es       TEXT,
   summary_original TEXT,
-  translated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  translated_at    TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ─── Social: follows, blocks, social links ──────────────────────────────────────────────────────
@@ -224,7 +226,7 @@ CREATE TABLE IF NOT EXISTS user_social_links (
   user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
   platform   VARCHAR(50) NOT NULL,
   url        TEXT NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,  -- set on insert; not read by the code
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,  -- set on insert; not read by the code
   UNIQUE (user_id, platform)
 );
 
@@ -237,8 +239,8 @@ CREATE TABLE IF NOT EXISTS lists (
   description     TEXT,
   is_public       BOOLEAN DEFAULT true,
   followers_count INTEGER DEFAULT 0,
-  created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at      TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  updated_at      TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_lists_user ON lists (user_id);
 
@@ -246,7 +248,7 @@ CREATE TABLE IF NOT EXISTS list_games (
   id           SERIAL PRIMARY KEY,
   list_id      INTEGER REFERENCES lists(id) ON DELETE CASCADE,
   igdb_game_id INTEGER NOT NULL,
-  added_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  added_at     TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (list_id, igdb_game_id)                   -- 409 "El juego ya está en la lista"
 );
 CREATE INDEX IF NOT EXISTS idx_list_games_game ON list_games (igdb_game_id);
@@ -254,7 +256,7 @@ CREATE INDEX IF NOT EXISTS idx_list_games_game ON list_games (igdb_game_id);
 CREATE TABLE IF NOT EXISTS list_followers (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   list_id    INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, list_id)                   -- no id column in production; key constraint not verified
 );
 -- (list_id, created_at) also serves every list_id-only lookup; the old idx_list_followers_list (list_id) was
@@ -272,7 +274,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   entity_id    INTEGER,
   entity_name  VARCHAR,
   read         BOOLEAN DEFAULT false,
-  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 -- One like/follow/list_follow notification per recipient + sender + target (toggling doesn't spam).
 -- createNotification() already avoids duplicates with INSERT … WHERE NOT EXISTS; this index closes the race
@@ -304,13 +306,13 @@ CREATE TABLE IF NOT EXISTS achievements (
   requirement_type  VARCHAR NOT NULL,
   requirement_value INTEGER NOT NULL,
   is_secret         BOOLEAN DEFAULT false,
-  created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at        TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS user_achievements (
   user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   achievement_id INTEGER NOT NULL REFERENCES achievements(id) ON DELETE CASCADE,
-  unlocked_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  unlocked_at    TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, achievement_id)            -- no id column in production
 );
 
@@ -326,8 +328,8 @@ CREATE TABLE IF NOT EXISTS reports (
   description  TEXT,
   status       VARCHAR(20) DEFAULT 'pending',
   reviewed_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  reviewed_at  TIMESTAMP,
-  created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at  TIMESTAMPTZ,
+  created_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   action_taken VARCHAR(50)
 );
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports (status, created_at DESC);

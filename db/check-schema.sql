@@ -110,6 +110,14 @@ JOIN pg_class c ON c.oid = i.indexrelid
 JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND NOT i.indisvalid
 UNION ALL
+-- Every timestamp must be timestamptz (db/migrations/004-timestamptz.sql). The legacy _deprecated_ ones don't count.
+SELECT 'timestamp without time zone (run 004-timestamptz.sql)', table_name || '.' || column_name
+FROM information_schema.columns
+WHERE table_schema = 'public' AND data_type = 'timestamp without time zone'
+  AND table_name NOT LIKE '\_deprecated\_%' AND column_name NOT LIKE '\_deprecated\_%'
+  AND (table_name, column_name) NOT IN (('followers', 'created_at'), ('notification_preferences', 'updated_at'),
+                                        ('users', 'updated_at'), ('review_comments', 'updated_at'))
+UNION ALL
 -- Legacy objects still under their old names: run db/migrations/003-deprecate-legacy.sql (block 5, step 7).
 -- After 2026-12-30 they're dropped; then their _deprecated_ names should be gone too.
 SELECT 'legacy object still in use (rename to _deprecated_)', t.table_name || COALESCE('.' || c.column_name, '')
