@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import pool from '@/lib/db';
-import { sendPasswordResetEmail } from '@/lib/email';
+import { EMAIL_SEND_FAILED, EmailSendError, sendPasswordResetEmail } from '@/lib/email';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, emailSchema, validationErrorResponse } from '@/lib/validation';
 
@@ -17,7 +17,7 @@ export async function POST(request) {
   const { email } = data;
 
   const result = await pool.query(
-    `SELECT id, username FROM users WHERE email = $1`,
+    `SELECT id, username, email FROM users WHERE lower(email) = lower($1)`,
     [email]
   );
 
@@ -25,7 +25,7 @@ export async function POST(request) {
     return Response.json({ message: 'Si el correo está registrado, recibirás un enlace de recuperación.' });
   }
 
-  const { id, username } = result.rows[0];
+  const { id, username, email: accountEmail } = result.rows[0];
 
   await pool.query(`DELETE FROM password_resets WHERE user_id = $1`, [id]);
 
@@ -37,7 +37,14 @@ export async function POST(request) {
     [id, token, expiresAt]
   );
 
-  await sendPasswordResetEmail(email, token, username);
+  try {
+    await sendPasswordResetEmail(accountEmail, token, username);
+  } catch (err) {
+    if (!(err instanceof EmailSendError)) throw err;
+    // The link we just stored never reached the user: drop it.
+    await pool.query('DELETE FROM password_resets WHERE user_id = $1', [id]).catch(() => {});
+    return Response.json({ error: EMAIL_SEND_FAILED }, { status: 502 });
+  }
 
   return Response.json({ message: 'Si el correo está registrado, recibirás un enlace de recuperación.' });
 }

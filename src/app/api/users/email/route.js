@@ -2,7 +2,8 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { sendEmailChangeNotice, sendEmailChangeVerification } from '@/lib/email';
+import { EMAIL_SEND_FAILED, EmailSendError, sendEmailChangeNotice, sendEmailChangeVerification } from '@/lib/email';
+import { DISPOSABLE_EMAIL_ERROR, isDisposableEmail } from '@/lib/email-policy';
 import { logSecurityEvent } from '@/lib/init-auth';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
@@ -24,6 +25,9 @@ export async function PUT(request) {
 
   if (!new_email || !EMAIL_RE.test(new_email))
     return Response.json({ error: 'Introduce un correo válido' }, { status: 400 });
+
+  if (isDisposableEmail(new_email))
+    return Response.json({ error: DISPOSABLE_EMAIL_ERROR }, { status: 400 });
 
   if (!password)
     return Response.json({ error: 'Introduce tu contraseña actual' }, { status: 400 });
@@ -69,11 +73,18 @@ export async function PUT(request) {
     [user.id, newEmail, tokenHash],
   );
 
+  // The heads-up to the current address goes FIRST: if we can't warn the owner, the change doesn't
+  // happen. Then the link to the new address. Either failing cancels the pending change (its link stops
+  // working) and the user is told nothing was sent.
   const username = res.rows[0].username;
-  await Promise.all([
-    sendEmailChangeVerification(newEmail, token, username),
-    sendEmailChangeNotice(currentEmail, newEmail, username),
-  ]);
+  try {
+    await sendEmailChangeNotice(currentEmail, newEmail, username);
+    await sendEmailChangeVerification(newEmail, token, username);
+  } catch (err) {
+    if (!(err instanceof EmailSendError)) throw err;
+    await pool.query('DELETE FROM email_changes WHERE user_id = $1 AND used = false', [user.id]).catch(() => {});
+    return Response.json({ error: EMAIL_SEND_FAILED }, { status: 502 });
+  }
 
   logSecurityEvent({ userId: user.id, eventType: 'email_change_requested', ip: getIp(request), metadata: { new_email: newEmail } });
 

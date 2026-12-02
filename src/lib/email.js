@@ -28,29 +28,58 @@ function buildHtml(body, footer = DEFAULT_FOOTER) {
 </html>`;
 }
 
-async function send({ to, subject, body, footer }) {
+/**
+ * Thrown when an email could not be handed to Resend (missing API key in production, network error, or
+ * Resend rejected it). Callers must await every send and, on this error, NOT tell the user it was sent.
+ */
+export class EmailSendError extends Error {
+  constructor(kind, reason) {
+    super(`email ${kind} not sent: ${reason}`);
+    this.name = 'EmailSendError';
+  }
+}
+
+/** Shown to the user when a send fails (the details stay in the logs). */
+export const EMAIL_SEND_FAILED =
+  'No hemos podido enviar el correo. Inténtalo de nuevo en unos minutos.';
+
+/**
+ * Sends one email and resolves with Resend's `{ id }`, or throws EmailSendError. Logs never contain the
+ * token, the link or the full address (t***@domain).
+ */
+async function send({ kind, to, subject, body, footer }) {
+  const masked = maskEmail(to);
   const resend = getResend();
   if (!resend) {
-    console.log(`[email:dev] To: ${to} | Subject: ${subject}`);
-    return;
+    if (process.env.NODE_ENV === 'production') {
+      console.error(`[email:${kind}] ${masked}: RESEND_API_KEY is not set, nothing sent`);
+      throw new EmailSendError(kind, 'not configured');
+    }
+    // Local development without a key: nothing is sent (read the token from the database if needed).
+    console.log(`[email:dev] ${kind} → ${masked} (not sent: no RESEND_API_KEY)`);
+    return { id: null };
   }
+
+  let result;
   try {
-    const { error } = await resend.emails.send({
-      from:    FROM,
-      to,
-      subject,
-      html:    buildHtml(body, footer),
-    });
-    if (error) console.error('[email:resend]', error);
+    result = await resend.emails.send({ from: FROM, to, subject, html: buildHtml(body, footer) });
   } catch (e) {
-    console.error('[email:resend] send failed:', e.message);
+    console.error(`[email:${kind}] ${masked}: request to Resend failed: ${e?.message ?? e}`);
+    throw new EmailSendError(kind, 'request failed');
   }
+  if (result?.error) {
+    const { name, message, statusCode } = result.error;
+    console.error(`[email:${kind}] ${masked}: rejected by Resend (${statusCode ?? '?'} ${name ?? ''}): ${message ?? ''}`);
+    throw new EmailSendError(kind, name ?? 'rejected');
+  }
+  console.log(`[email:${kind}] ${masked}: sent (Resend id ${result?.data?.id ?? '?'})`);
+  return { id: result?.data?.id ?? null };
 }
 
 export async function sendVerificationEmail(email, token, username) {
   const link = `${BASE_URL}/verify-email?token=${token}`;
-  console.log(`[email:verify] ${email} → ${link}`);
-  await send({
+  return send({
+    kind:    'verify',
     to:      email,
     subject: 'Verifica tu cuenta de myRankee',
     body: `
@@ -73,8 +102,8 @@ export async function sendVerificationEmail(email, token, username) {
 
 export async function sendPasswordResetEmail(email, token, username) {
   const link = `${BASE_URL}/reset-password?token=${token}`;
-  console.log(`[email:reset] ${email} → ${link}`);
-  await send({
+  return send({
+    kind:    'reset',
     to:      email,
     subject: 'Recupera tu contraseña en myRankee',
     body: `
@@ -107,8 +136,8 @@ export function maskEmail(email) {
 /** Link to confirm a new email address, sent to the NEW address. */
 export async function sendEmailChangeVerification(newEmail, token, username) {
   const link = `${BASE_URL}/verify-email-change?token=${token}`;
-  console.log(`[email:change] ${newEmail} → ${link}`);
-  await send({
+  return send({
+    kind:    'change',
     to:      newEmail,
     subject: 'Confirma tu nuevo email en myRankee',
     footer:  ACCOUNT_FOOTER,
@@ -133,8 +162,8 @@ export async function sendEmailChangeVerification(newEmail, token, username) {
 
 /** Heads-up to the CURRENT address that someone asked to move the account to another email. */
 export async function sendEmailChangeNotice(oldEmail, newEmail, username) {
-  console.log(`[email:change-notice] ${oldEmail}`);
-  await send({
+  return send({
+    kind:    'change-notice',
     to:      oldEmail,
     subject: 'Se ha solicitado cambiar el email de tu cuenta de myRankee',
     footer:  ACCOUNT_FOOTER,

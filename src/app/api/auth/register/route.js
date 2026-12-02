@@ -7,15 +7,8 @@ import { createDefaultNotificationPreferences } from '@/lib/init-notifications';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, userRegistrationSchema, validationErrorResponse } from '@/lib/validation';
 import { verifyCaptcha } from '@/lib/captcha';
-import { sendVerificationEmail } from '@/lib/email';
-
-const DISPOSABLE_DOMAINS = new Set([
-  'mailinator.com','guerrillamail.com','tempmail.com','throwam.com','yopmail.com',
-  'sharklasers.com','guerrillamailblock.com','grr.la','guerrillamail.info',
-  'spam4.me','trashmail.com','trashmail.me','trashmail.net','dispostable.com',
-  'maildrop.cc','discard.email','fakeinbox.com','mailnull.com','spamgourmet.com',
-  'trashmail.at','trashmail.io','trashmail.org','tempinbox.com','getairmail.com',
-]);
+import { EMAIL_SEND_FAILED, EmailSendError, maskEmail, sendVerificationEmail } from '@/lib/email';
+import { DISPOSABLE_EMAIL_ERROR, isDisposableEmail } from '@/lib/email-policy';
 
 const BANNED_USERNAMES = new Set([
   'admin','administrator','mod','moderator','support','staff',
@@ -84,10 +77,9 @@ export async function POST(request) {
       return Response.json({ error: 'Verificación de seguridad fallida. Inténtalo de nuevo.' }, { status: 400 });
     }
 
-    // Disposable email check
-    const emailDomain = email.split('@')[1]?.toLowerCase();
-    if (DISPOSABLE_DOMAINS.has(emailDomain)) {
-      return Response.json({ error: 'No se permiten correos temporales o desechables.' }, { status: 400 });
+    // Disposable email check (rejected up front: we never pretend to send to them)
+    if (isDisposableEmail(email)) {
+      return Response.json({ error: DISPOSABLE_EMAIL_ERROR }, { status: 400 });
     }
 
     // Banned username check
@@ -138,9 +130,22 @@ export async function POST(request) {
       `INSERT INTO email_verifications (user_id, token, expires_at) VALUES ($1, $2, $3)`,
       [user.id, verificationToken, verificationExpiry]
     );
-    sendVerificationEmail(email, verificationToken, username).catch((e) =>
-      console.error('[register] sendVerificationEmail failed:', e.message)
-    );
+    // Awaited: on Vercel nothing runs after the response is sent, so a send that isn't awaited can be cut
+    // off before it reaches Resend (that's how registrations got "revisa tu correo" and no email).
+    try {
+      await sendVerificationEmail(email, verificationToken, username);
+    } catch (err) {
+      if (!(err instanceof EmailSendError)) throw err;
+      // No verification email = no usable account: undo the signup (cascades to its verification token and
+      // preferences) so the same email and username can register again, and say what happened.
+      await pool.query('DELETE FROM users WHERE id = $1', [user.id])
+        .catch((e) => console.error('[register] could not undo the signup after a failed email:', e.message));
+      console.error(`[register] verification email not sent to ${maskEmail(email)}: signup undone`);
+      return Response.json(
+        { error: `No hemos podido enviarte el correo de verificación, así que no se ha creado la cuenta. ${EMAIL_SEND_FAILED}` },
+        { status: 502 }
+      );
+    }
 
     // Mark the latest attempt for this IP + email as successful
     // (PostgreSQL has no UPDATE … ORDER BY/LIMIT, so pick the row in a subquery)

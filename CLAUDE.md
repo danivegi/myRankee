@@ -62,3 +62,16 @@
 - `/login?next=<path>`: after signing in the login page goes to `next` when it's a same-site path (`safeNext`), else `/`.
   The home's "Puntuar" while signed out sends `next=/?rate=<id>` and the home opens the modal on return (read with
   `useSyncExternalStore`, never `useSearchParams`: the home is static), then drops `?rate`.
+
+## Email (Resend)
+
+- Every send is **awaited** and checked: `src/lib/email.js` resolves with Resend's id or throws `EmailSendError`
+  (missing key in production, network error, Resend rejection). On Vercel nothing runs after the response, so a
+  send that isn't awaited can silently never happen. On `EmailSendError` the route never says an email was sent:
+  register undoes the signup (502), resend-verification / forgot-password / email change answer 502
+  `EMAIL_SEND_FAILED` (email change cancels the pending change; the notice to the old address goes first).
+- Logs never contain tokens, links or full addresses: `maskEmail()` (t***@domain).
+- Disposable domains are rejected at registration and email change (`src/lib/email-policy.js`); mail-tester.com is
+  allowed on purpose (deliverability tests).
+- Sender: `EMAIL_FROM` (noreply@myrankee.com). DNS: DKIM `resend._domainkey`, return path `send.myrankee.com`
+  (SPF amazonses, MX feedback-smtp eu-west-1), DMARC on `_dmarc`.

@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import pool from '@/lib/db';
-import { sendVerificationEmail } from '@/lib/email';
+import { EMAIL_SEND_FAILED, EmailSendError, sendVerificationEmail } from '@/lib/email';
 import { checkRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { validate, emailSchema, validationErrorResponse } from '@/lib/validation';
 
@@ -19,7 +19,7 @@ export async function POST(request) {
   const { email } = data;
 
   const result = await pool.query(
-    `SELECT id, username, email_verified FROM users WHERE email = $1`,
+    `SELECT id, username, email, email_verified FROM users WHERE lower(email) = lower($1)`,
     [email]
   );
 
@@ -27,7 +27,7 @@ export async function POST(request) {
     return Response.json(SAFE_MSG);
   }
 
-  const { id, username } = result.rows[0];
+  const { id, username, email: accountEmail } = result.rows[0];
 
   await pool.query(`DELETE FROM email_verifications WHERE user_id = $1`, [id]);
 
@@ -39,7 +39,12 @@ export async function POST(request) {
     [id, token, expiresAt]
   );
 
-  await sendVerificationEmail(email, token, username);
+  try {
+    await sendVerificationEmail(accountEmail, token, username);
+  } catch (err) {
+    if (!(err instanceof EmailSendError)) throw err;
+    return Response.json({ error: EMAIL_SEND_FAILED }, { status: 502 });
+  }
 
   return Response.json(SAFE_MSG);
 }
