@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className={`${inter.className} flex min-h-screen bg-[#0A0A0A]`}>
       <div className="hidden md:flex relative w-1/2 flex-col">
-        <Image src="/images/1.png" alt="Background" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" priority />
+        <Image src="/images/1.png" alt="Background" fill sizes="(max-width: 767px) 1px, 50vw" className="object-cover" preload />
         <div className="absolute inset-0 bg-black/60" />
         <div className="absolute bottom-10 left-10 flex flex-col gap-2 z-10">
           <span className={`${anton.className} text-white text-5xl leading-none`}>myrankee</span>

@@ -8,9 +8,13 @@ import AnalyticsProvider from "./components/AnalyticsProvider";
 // Geist Mono is the `font-mono` face (labels, years, tags). Body text is Inter (each page's inter.className)
 // and titles Anton; Geist Sans was loaded and preloaded on every page but never rendered (body uses its own
 // font-family), so it's gone.
+// Not preloaded: no auth page uses it, and elsewhere it's small labels (footer, tags, @username). A preload on
+// every page was a "preloaded but not used" warning on login/register; the browser still fetches it as soon as
+// a `font-mono` text is laid out (display: swap, metric-matched fallback until then).
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata = {

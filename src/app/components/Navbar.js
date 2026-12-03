@@ -350,7 +350,7 @@ export default function Navbar() {
         {/* Left: logo + desktop nav */}
         <div className="flex items-center gap-6 h-full">
           <Link href="/">
-            <Image src="/images/LOGO.png" alt="myRankee" width={160} height={39} quality={100} priority />
+            <Image src="/images/LOGO.png" alt="myRankee" width={160} height={39} quality={100} loading="eager" />
           </Link>
           <div className="hidden md:flex items-center gap-6 h-full">
             {NAV_LINKS.map(({ href, label }) => (
