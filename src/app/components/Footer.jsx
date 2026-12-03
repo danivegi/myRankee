@@ -25,6 +25,7 @@ const COLUMNS = [
       { label: 'Política de privacidad', href: '/privacy' },
       { label: 'Términos de servicio', href: '/terms' },
       { label: 'Política de cookies', href: '/cookies' },
+      { label: 'Eliminar cuenta', href: '/eliminar-cuenta' },
     ],
   },
 ];
@@ -87,6 +88,7 @@ export default function Footer() {
             <Link href="/privacy" className="text-[#3F3F46] text-xs hover:text-[#71717A] transition-colors">Privacidad</Link>
             <Link href="/terms"   className="text-[#3F3F46] text-xs hover:text-[#71717A] transition-colors">Términos</Link>
             <Link href="/cookies" className="text-[#3F3F46] text-xs hover:text-[#71717A] transition-colors">Cookies</Link>
+            <Link href="/eliminar-cuenta" className="text-[#3F3F46] text-xs hover:text-[#71717A] transition-colors">Eliminar cuenta</Link>
           </div>
         </div>
       </div>

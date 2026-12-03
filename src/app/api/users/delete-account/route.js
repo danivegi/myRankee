@@ -1,8 +1,10 @@
 import bcrypt from 'bcryptjs';
+import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { checkSharedRateLimit, getIp, rateLimitResponse, LIMITS } from '@/lib/rate-limit';
 import { logSecurityEvent } from '@/lib/security-log';
+import { removeAvatarFiles } from '@/lib/avatar-storage';
 
 export async function DELETE(request) {
   const session = await requireUser(request);
@@ -17,7 +19,7 @@ export async function DELETE(request) {
   const { password } = body;
   if (!password) return Response.json({ error: 'Se requiere la contraseña para confirmar' }, { status: 400 });
 
-  const userRow = await pool.query('SELECT id, password_hash FROM users WHERE id = $1', [user.id]);
+  const userRow = await pool.query('SELECT id, username, password_hash FROM users WHERE id = $1', [user.id]);
   if (!userRow.rows.length) return Response.json({ error: 'Usuario no encontrado' }, { status: 404 });
 
   const valid = await bcrypt.compare(password, userRow.rows[0].password_hash);
@@ -100,12 +102,25 @@ export async function DELETE(request) {
     await client.query('DELETE FROM email_changes      WHERE user_id = $1', [uid]);
     await client.query('DELETE FROM login_attempts     WHERE email = (SELECT email FROM users WHERE id = $1)', [uid]);
 
+    // Security logs are kept for their 12 months (privacy policy), unlinked from the account. The FK is
+    // ON DELETE SET NULL; done explicitly so it doesn't depend on that.
+    await client.query('UPDATE security_logs SET user_id = NULL WHERE user_id = $1', [uid]);
+
     // Finally the user
     await client.query('DELETE FROM users WHERE id = $1', [uid]);
 
     await client.query('COMMIT');
 
-    logSecurityEvent({ userId: null, eventType: 'account_deleted', ip, metadata: { deleted_user_id: uid } });
+    // No account id in the log: the remaining security logs must not point back to the deleted account.
+    logSecurityEvent({ userId: null, eventType: 'account_deleted', ip });
+
+    // The profile photo is a public file in Supabase Storage, outside the transaction. The account is already
+    // gone, so a failure here can't be undone: log it for a manual cleanup (path = `<id>.<ext>` in "avatars").
+    const avatarError = await removeAvatarFiles(uid);
+    if (avatarError) console.error('[delete-account] avatar cleanup failed:', uid, avatarError.message ?? avatarError);
+
+    // Drop the cached public profile (ISR) now instead of after its 60 s revalidation.
+    try { revalidatePath(`/user/${userRow.rows[0].username}`); } catch {}
 
     return Response.json({ message: 'Cuenta eliminada correctamente' });
   } catch (err) {

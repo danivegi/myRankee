@@ -11,6 +11,7 @@ export const metadata = {
 const SECTIONS = [
   { id: 'que-son',      label: '¿Qué son las cookies?' },
   { id: 'tipos',        label: 'Almacenamiento local' },
+  { id: 'app',          label: 'En la app móvil' },
   { id: 'gestion',      label: 'Gestión en el navegador' },
   { id: 'preferencias', label: 'Preferencias en MyRankee' },
 ];
@@ -60,7 +61,7 @@ export default function CookiesPage() {
           <h1 className={`${anton.className} text-white text-4xl md:text-5xl leading-none`}>
             Política de Cookies
           </h1>
-          <p className="text-[#71717A] text-sm">Última actualización: 7 de junio de 2026</p>
+          <p className="text-[#71717A] text-sm">Última actualización: 3 de diciembre de 2026</p>
         </div>
 
         <div className="flex gap-12">
@@ -90,9 +91,13 @@ export default function CookiesPage() {
               <P>
                 En la práctica, MyRankee utiliza exclusivamente <strong className="text-white">localStorage</strong> — almacenamiento local del navegador que funciona de forma similar a las cookies pero que no se envía automáticamente al servidor. <strong className="text-white">No instalamos ninguna cookie HTTP</strong> en tu dispositivo. Esta política emplea el término &quot;cookies&quot; en el sentido amplio habitual en este tipo de documentos, para referirnos también a este almacenamiento local equivalente.
               </P>
+              <P>
+                En la app de MyRankee para Android e iOS no se usan cookies. La app guarda en tu dispositivo solo la
+                información técnica necesaria para funcionar, que te explicamos en la sección «En la app móvil».
+              </P>
             </Section>
 
-            <Section id="tipos" title="Almacenamiento local que usamos">
+            <Section id="tipos" title="Almacenamiento local que usamos en la web">
 
               <div className="p-4 rounded-xl border border-green-900/40 bg-green-950/20 flex items-start gap-3">
                 <svg className="flex-shrink-0 mt-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -122,7 +127,7 @@ export default function CookiesPage() {
                       name="token"
                       type="Esencial"
                       purpose="Token JWT de autenticación. Mantiene tu sesión iniciada."
-                      duration="Hasta cerrar sesión o expiración (7 días)"
+                      duration="Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas MyRankee)"
                       required
                     />
                     <CookieRow
@@ -152,6 +157,68 @@ export default function CookiesPage() {
                   </div>
                 </div>
               </div>
+
+              <P>
+                La verificación anti-bots de hCaptcha (en el registro y, tras varios intentos fallidos, en el inicio de
+                sesión) se carga desde los servidores de hCaptcha, que pueden usar su propio almacenamiento técnico para
+                funcionar, según su política de privacidad.
+              </P>
+            </Section>
+
+            <Section id="app" title="En la app móvil">
+              <P>
+                La app no usa cookies ni herramientas de analítica o publicidad. Guarda en tu dispositivo únicamente lo
+                siguiente:
+              </P>
+
+              <div className="rounded-xl border border-[#1A1A1A] overflow-hidden">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-[#111111]">
+                      <th className="text-left py-3 px-4 text-[#71717A] text-[11px] font-mono uppercase tracking-wider">Nombre</th>
+                      <th className="text-left py-3 px-4 text-[#71717A] text-[11px] font-mono uppercase tracking-wider">Categoría</th>
+                      <th className="text-left py-3 px-4 text-[#71717A] text-[11px] font-mono uppercase tracking-wider">Finalidad</th>
+                      <th className="text-left py-3 px-4 text-[#71717A] text-[11px] font-mono uppercase tracking-wider">Duración</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-[#0D0D0D] px-4">
+                    <CookieRow
+                      name="Token de sesión"
+                      type="Esencial"
+                      purpose="Mantiene tu sesión iniciada. Se guarda cifrado en el almacenamiento seguro del sistema (Llavero en iOS, Keystore en Android)."
+                      duration="Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas MyRankee)"
+                      required
+                    />
+                    <CookieRow
+                      name="Caché de imágenes"
+                      type="Esencial"
+                      purpose="Guarda las portadas, avatares e imágenes que ya has visto para que la app cargue más rápido y gaste menos datos."
+                      duration="Hasta que el sistema necesita espacio, borras los datos de la app o la desinstalas"
+                      required
+                    />
+                    <CookieRow
+                      name="Archivos temporales"
+                      type="Esencial"
+                      purpose="Imágenes que generas para compartir y el archivo de exportación de tus datos."
+                      duration="Hasta que el sistema vacía la carpeta temporal de la app"
+                      required
+                    />
+                  </tbody>
+                </table>
+              </div>
+
+              <P>
+                Los datos de tu cuenta (perfil, reseñas, notificaciones…) solo se mantienen en la memoria mientras la app
+                está abierta: no se guardan en tu dispositivo. Al cerrar sesión, borramos el token y esos datos.
+              </P>
+              <P>
+                En iOS, el sistema puede conservar el token en el Llavero aunque desinstales la app. Si quieres
+                eliminarlo, cierra sesión antes de desinstalarla.
+              </P>
+              <P>
+                La verificación anti-bots de hCaptcha se muestra dentro de la app en una ventana web, que puede usar su
+                propio almacenamiento técnico según la política de privacidad de hCaptcha.
+              </P>
             </Section>
 
             <Section id="gestion" title="Gestión en el navegador">
@@ -175,6 +242,12 @@ export default function CookiesPage() {
               <P>
                 Ten en cuenta que borrar el almacenamiento local del sitio (localStorage) eliminará también tu sesión en MyRankee, por lo que tendrás que iniciar sesión de nuevo.
               </P>
+              <P>
+                <strong className="text-white">En la app:</strong> puedes borrar todos los datos guardados cerrando
+                sesión (Perfil → ⚙ → Cerrar sesión) y, si quieres, borrando los datos de la app desde los ajustes de tu
+                teléfono (en Android: Ajustes → Aplicaciones → MyRankee → Almacenamiento → Borrar datos) o
+                desinstalándola.
+              </P>
             </Section>
 
             <Section id="preferencias" title="Preferencias en MyRankee">
@@ -188,7 +261,7 @@ export default function CookiesPage() {
                     <p className="text-[#71717A] text-xs mt-0.5">Descarga toda tu información personal en formato JSON.</p>
                   </div>
                   <Link
-                    href="/settings"
+                    href="/settings?tab=peligro"
                     className="flex-shrink-0 px-4 py-2 rounded-lg border border-[#3F3F46] text-white text-xs hover:border-[#A855F7] transition-colors"
                   >
                     Configuración
@@ -200,13 +273,18 @@ export default function CookiesPage() {
                     <p className="text-[#71717A] text-xs mt-0.5">Elimina permanentemente tu cuenta y todos tus datos.</p>
                   </div>
                   <Link
-                    href="/settings"
+                    href="/settings?tab=peligro"
                     className="flex-shrink-0 px-4 py-2 rounded-lg border border-red-900/60 text-red-400 text-xs hover:border-red-500 transition-colors"
                   >
                     Configuración
                   </Link>
                 </div>
               </div>
+              <P>
+                En la app, encontrarás las mismas opciones en Perfil → ⚙ Ajustes → Zona de peligro. Más información
+                sobre la eliminación en{' '}
+                <Link href="/eliminar-cuenta" className="text-[#A855F7] hover:underline">Eliminar tu cuenta</Link>.
+              </P>
               <P>
                 ¿Tienes dudas? Escríbenos a{' '}
                 <span className="text-white">privacidad@myrankee.com</span>

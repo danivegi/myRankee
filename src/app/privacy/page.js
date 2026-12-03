@@ -11,6 +11,7 @@ export const metadata = {
 const SECTIONS = [
   { id: 'quien-somos',    label: '¿Quiénes somos?' },
   { id: 'datos',          label: '¿Qué datos recogemos?' },
+  { id: 'app',            label: 'Aplicación móvil' },
   { id: 'uso',            label: '¿Para qué usamos tus datos?' },
   { id: 'compartir',      label: '¿Con quién los compartimos?' },
   { id: 'retencion',      label: 'Retención de datos' },
@@ -54,7 +55,7 @@ export default function PrivacyPage() {
           <h1 className={`${anton.className} text-white text-4xl md:text-5xl leading-none`}>
             Política de Privacidad
           </h1>
-          <p className="text-[#71717A] text-sm">Última actualización: 7 de junio de 2026</p>
+          <p className="text-[#71717A] text-sm">Última actualización: 3 de diciembre de 2026</p>
         </div>
 
         <div className="flex gap-12">
@@ -80,8 +81,12 @@ export default function PrivacyPage() {
             <Section id="quien-somos" title="¿Quiénes somos?">
               <P>
                 MyRankee es una comunidad online de videojuegos que permite a los usuarios puntuar, reseñar
-                y compartir su experiencia con juegos. Somos el responsable del tratamiento de los datos
-                personales que recopilamos a través de esta plataforma.
+                y compartir su experiencia con juegos. Puedes usarla desde el sitio web{' '}
+                <strong className="text-white">myrankee.com</strong> y desde las{' '}
+                <strong className="text-white">aplicaciones de MyRankee para Android e iOS</strong> (en adelante,
+                «la app»). La web y la app son el mismo servicio: usan la misma cuenta y los mismos datos, y esta
+                política se aplica a ambas. Somos el responsable del tratamiento de los datos personales que
+                recopilamos a través de la plataforma.
               </P>
               <P>
                 <strong className="text-white">Responsable del tratamiento:</strong> Daniel Vega Alcázar, responsable de la plataforma MyRankee.<br />
@@ -100,7 +105,19 @@ export default function PrivacyPage() {
                   <Li>Nombre de usuario</Li>
                   <Li>Dirección de correo electrónico</Li>
                   <Li>Contraseña (almacenada como hash bcrypt — nunca en texto plano)</Li>
-                  <Li>Fecha y hora de aceptación de los términos</Li>
+                  <Li>Fecha y hora de aceptación de los términos y confirmación de que cumples la edad mínima</Li>
+                  <Li>Si solicitas cambiar tu correo, la nueva dirección hasta que la confirmes</Li>
+                </ul>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <p className="text-white text-sm font-semibold">Datos de perfil (opcionales)</p>
+                <ul className="flex flex-col gap-1.5">
+                  <Li>Foto de perfil</Li>
+                  <Li>Biografía</Li>
+                  <Li>Imagen de cabecera del perfil (elegida entre imágenes de videojuegos) y su posición</Li>
+                  <Li>Enlaces a tus redes sociales</Li>
+                  <Li>Tu Top 5 de juegos</Li>
                 </ul>
               </div>
 
@@ -108,29 +125,107 @@ export default function PrivacyPage() {
                 <p className="text-white text-sm font-semibold">Datos de uso</p>
                 <ul className="flex flex-col gap-1.5">
                   <Li>Puntuaciones asignadas a videojuegos</Li>
-                  <Li>Reseñas y comentarios publicados</Li>
-                  <Li>Listas de juegos creadas</Li>
-                  <Li>Backlog personal de juegos</Li>
+                  <Li>Reseñas y comentarios publicados, y los «me gusta» que das</Li>
+                  <Li>Listas de juegos creadas y listas que sigues</Li>
+                  <Li>Backlog personal de juegos y juegos favoritos</Li>
                   <Li>Relaciones de seguidores/seguidos</Li>
+                  <Li>Usuarios que bloqueas</Li>
+                  <Li>Reportes que envías (motivo y descripción)</Li>
+                  <Li>Notificaciones dentro de la plataforma y tus preferencias sobre ellas</Li>
                   <Li>Logros desbloqueados</Li>
                 </ul>
+                <P>
+                  Las búsquedas que haces se envían a nuestros servidores solo para mostrarte los resultados; no
+                  guardamos un historial de búsquedas asociado a tu cuenta.
+                </P>
               </div>
 
               <div className="flex flex-col gap-2">
                 <p className="text-white text-sm font-semibold">Datos técnicos</p>
                 <ul className="flex flex-col gap-1.5">
                   <Li>Dirección IP (para seguridad y control de abuso)</Li>
-                  <Li>User agent del navegador</Li>
-                  <Li>Registros de seguridad (intentos de inicio de sesión, etc.)</Li>
+                  <Li>User agent del navegador o de la app (tipo de dispositivo, sistema operativo y versión)</Li>
+                  <Li>Registros de seguridad (intentos de inicio de sesión y de registro, cambios de contraseña o de correo, etc.)</Li>
                 </ul>
               </div>
 
               <div className="flex flex-col gap-2">
-                <p className="text-white text-sm font-semibold">Almacenamiento local (localStorage)</p>
+                <p className="text-white text-sm font-semibold">Almacenamiento en tu navegador o dispositivo</p>
                 <ul className="flex flex-col gap-1.5">
-                  <Li>Token de sesión JWT — almacenado en localStorage del navegador, necesario para mantener la sesión iniciada</Li>
-                  <Li>Preferencia del banner de privacidad — almacenada en localStorage para no mostrar el aviso de nuevo</Li>
+                  <Li>
+                    En la web: token de sesión JWT en el localStorage del navegador, necesario para mantener la sesión
+                    iniciada, y la preferencia del banner de privacidad, para no mostrar el aviso de nuevo.
+                  </Li>
+                  <Li>
+                    En la app: token de sesión guardado en el almacenamiento seguro del sistema (Llavero en iOS, Keystore
+                    en Android) y una caché de imágenes. Más detalles en la sección «Aplicación móvil» y en nuestra{' '}
+                    <Link href="/cookies" className="text-[#A855F7] hover:underline">Política de Cookies</Link>.
+                  </Li>
                 </ul>
+              </div>
+            </Section>
+
+            <Section id="app" title="Aplicación móvil">
+              <P>
+                La app usa la misma cuenta y trata los mismos datos que la web. Además, ten en cuenta lo siguiente:
+              </P>
+
+              <div className="flex flex-col gap-2">
+                <p className="text-white text-sm font-semibold">Permisos del dispositivo</p>
+                <ul className="flex flex-col gap-1.5">
+                  <Li>
+                    <strong className="text-white">Fotos (acceso para elegir una imagen):</strong> solo te lo pedimos
+                    cuando eliges una foto de perfil. Únicamente se sube la imagen que seleccionas, recortada y reducida en
+                    tu dispositivo antes de enviarla. No accedemos al resto de tu galería.
+                  </Li>
+                  <Li>
+                    <strong className="text-white">Fotos (solo guardar):</strong> solo te lo pedimos cuando guardas en tu
+                    galería la imagen de una reseña que quieres compartir. Este permiso permite añadir imágenes, no leer las
+                    que ya tienes.
+                  </Li>
+                  <Li>No usamos la cámara, el micrófono, tu ubicación ni tus contactos.</Li>
+                  <Li>
+                    Puedes retirar estos permisos en cualquier momento desde los ajustes de tu teléfono; la app seguirá
+                    funcionando, salvo esas dos acciones.
+                  </Li>
+                </ul>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <p className="text-white text-sm font-semibold">Datos guardados en tu dispositivo</p>
+                <ul className="flex flex-col gap-1.5">
+                  <Li>El token de sesión se guarda en el almacenamiento seguro del sistema y se borra al cerrar sesión.</Li>
+                  <Li>Las portadas e imágenes que ves se guardan en una caché para que la app cargue más rápido.</Li>
+                  <Li>Los datos de tu cuenta solo se mantienen en la memoria mientras la app está abierta.</Li>
+                  <Li>
+                    Las imágenes para compartir y el archivo de exportación de tus datos se generan en una carpeta temporal
+                    de la app, que el sistema vacía periódicamente.
+                  </Li>
+                </ul>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <p className="text-white text-sm font-semibold">Lo que la app no hace</p>
+                <ul className="flex flex-col gap-1.5">
+                  <Li>
+                    No incluye herramientas de analítica, de publicidad ni de seguimiento, y no usa identificadores de
+                    publicidad del dispositivo.
+                  </Li>
+                  <Li>No incluye herramientas de informes de errores de terceros.</Li>
+                  <Li>No envía notificaciones push.</Li>
+                  <Li>Solo escribe en el portapapeles cuando pulsas un botón de «Copiar»; nunca lee su contenido.</Li>
+                </ul>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <p className="text-white text-sm font-semibold">Tiendas de aplicaciones</p>
+                <P>
+                  La descarga, instalación y actualización de la app se realizan a través de Google Play o App Store,
+                  que tratan tus datos según sus propias políticas de privacidad. Estas tiendas pueden facilitarnos
+                  estadísticas agregadas (por ejemplo, número de instalaciones) y, si lo has permitido en la
+                  configuración de tu dispositivo, informes técnicos anónimos de fallos de la app. No recibimos tus
+                  datos de pago ni tu cuenta de la tienda.
+                </P>
               </div>
             </Section>
 
@@ -141,7 +236,7 @@ export default function PrivacyPage() {
                   <strong className="text-white">Prestar el servicio y gestionar tu cuenta de usuario</strong> — Base legal: ejecución del contrato (art. 6.1.b RGPD). Necesario para crear y mantener tu cuenta y permitirte usar la plataforma.
                 </Li>
                 <Li>
-                  <strong className="text-white">Enviarte correos de verificación de email y recuperación de contraseña</strong> — Base legal: ejecución del contrato (art. 6.1.b RGPD).
+                  <strong className="text-white">Enviarte correos de verificación de cuenta, recuperación de contraseña y confirmación de cambio de correo</strong> (incluido un aviso a tu dirección anterior cuando solicitas cambiarla) — Base legal: ejecución del contrato (art. 6.1.b RGPD). No te enviamos correos publicitarios.
                 </Li>
                 <Li>
                   <strong className="text-white">Mostrar contenido de la comunidad</strong> (tus reseñas, puntuaciones y listas a otros usuarios) — Base legal: ejecución del contrato (art. 6.1.b RGPD), ya que es la finalidad esencial de una plataforma social de reseñas.
@@ -150,10 +245,13 @@ export default function PrivacyPage() {
                   <strong className="text-white">Detectar y prevenir actividades fraudulentas o abusivas</strong> (incluido el uso de tu dirección IP y registros de seguridad) — Base legal: interés legítimo (art. 6.1.f RGPD) en garantizar la seguridad de la plataforma y de sus usuarios.
                 </Li>
                 <Li>
+                  <strong className="text-white">Moderar el contenido y atender reportes y bloqueos</strong>, para aplicar nuestros Términos de Servicio y proteger a la comunidad — Base legal: ejecución del contrato (art. 6.1.b RGPD) e interés legítimo (art. 6.1.f RGPD).
+                </Li>
+                <Li>
                   <strong className="text-white">Cumplir con obligaciones legales</strong> — Base legal: cumplimiento de una obligación legal (art. 6.1.c RGPD).
                 </Li>
                 <Li>
-                  <strong className="text-white">Analizar el uso de la plataforma de forma agregada y anónima</strong>, para entender cómo se utiliza el servicio y mejorarlo — Base legal: interés legítimo (art. 6.1.f RGPD). No se procesan datos personales identificables en este análisis.
+                  <strong className="text-white">Analizar el uso de la plataforma de forma agregada y anónima</strong>, para entender cómo se utiliza el servicio y mejorarlo — Base legal: interés legítimo (art. 6.1.f RGPD). No se procesan datos personales identificables en este análisis. Este análisis solo se realiza en la web; la app no incluye herramientas de analítica.
                 </Li>
               </ul>
               <P>
@@ -168,29 +266,32 @@ export default function PrivacyPage() {
               </P>
               <ul className="flex flex-col gap-1.5">
                 <Li>
-                  <strong className="text-white">Supabase (alojamiento de base de datos):</strong> almacenamos tus datos en una base de datos PostgreSQL gestionada por Supabase, con cifrado en reposo. La infraestructura de tu base de datos está ubicada en la Unión Europea (Frankfurt, Alemania).
+                  <strong className="text-white">Supabase (alojamiento de base de datos):</strong> almacenamos tus datos en una base de datos PostgreSQL gestionada por Supabase, con cifrado en reposo, y tu foto de perfil en su servicio de almacenamiento de archivos (accesible mediante una URL pública, como el resto de tu perfil). Esta infraestructura está ubicada en la Unión Europea (Frankfurt, Alemania).
                 </Li>
                 <Li>
-                  <strong className="text-white">Vercel (alojamiento de la aplicación):</strong> procesa las solicitudes del servidor para servir la plataforma. Vercel opera desde Estados Unidos.
+                  <strong className="text-white">Vercel (alojamiento de la aplicación):</strong> procesa las solicitudes del servidor para servir la plataforma, tanto a la web como a la app. Vercel opera desde Estados Unidos.
                 </Li>
                 <Li>
-                  <strong className="text-white">Resend (envío de emails transaccionales):</strong> recibe tu dirección de email únicamente para enviarte correos de verificación de cuenta y recuperación de contraseña. Resend procesa los datos en la Unión Europea (Irlanda).
+                  <strong className="text-white">Resend (envío de emails transaccionales):</strong> recibe tu dirección de email únicamente para enviarte correos de verificación de cuenta, recuperación de contraseña y confirmación de cambio de correo. Resend procesa los datos en la Unión Europea (Irlanda).
                 </Li>
                 <Li>
-                  <strong className="text-white">hCaptcha (protección anti-bot):</strong> se utiliza en el registro y el inicio de sesión para prevenir accesos automatizados y abuso. Para ello, hCaptcha puede procesar datos técnicos como tu dirección IP e información sobre tu navegador. hCaptcha opera desde Estados Unidos.
+                  <strong className="text-white">hCaptcha (protección anti-bot):</strong> se utiliza en el registro y, tras varios intentos fallidos, en el inicio de sesión, tanto en la web como en la app (donde se muestra dentro de una ventana web), para prevenir accesos automatizados y abuso. Para ello, hCaptcha puede procesar datos técnicos como tu dirección IP e información sobre tu navegador o dispositivo. hCaptcha opera desde Estados Unidos.
                 </Li>
                 <Li>
-                  <strong className="text-white">Vercel Web Analytics (análisis de uso):</strong> utilizamos Vercel Web Analytics para entender cómo se usa la plataforma. Esta herramienta es respetuosa con la privacidad: <strong className="text-white">no utiliza cookies</strong>, no rastrea a los usuarios entre sitios ni construye perfiles individuales. Los datos recogidos son agregados y anónimos (páginas visitadas, frecuencia de uso, etc.). Además, cualquier identificador personal presente en las URLs (como nombres de usuario) se elimina antes de enviar los datos. Vercel Web Analytics opera desde Estados Unidos.
+                  <strong className="text-white">Vercel Web Analytics (análisis de uso):</strong> utilizamos Vercel Web Analytics <strong className="text-white">en la web</strong> para entender cómo se usa la plataforma. La app no lo utiliza. Esta herramienta es respetuosa con la privacidad: <strong className="text-white">no utiliza cookies</strong>, no rastrea a los usuarios entre sitios ni construye perfiles individuales. Los datos recogidos son agregados y anónimos (páginas visitadas, frecuencia de uso, etc.). Además, cualquier identificador personal presente en las URLs (como nombres de usuario) se elimina antes de enviar los datos. Vercel Web Analytics opera desde Estados Unidos.
                 </Li>
               </ul>
               <P>
-                <strong className="text-white">Datos de videojuegos:</strong> consultamos la API de IGDB (Twitch Interactive, Inc.) para obtener información de videojuegos (portadas, sinopsis, géneros, plataformas). No enviamos datos personales de usuario a IGDB. Las sinopsis se traducen al español mediante el servicio de DeepL, al que únicamente se envía el texto de la sinopsis del videojuego, nunca datos personales de los usuarios.
+                <strong className="text-white">Datos de videojuegos:</strong> consultamos la API de IGDB (Twitch Interactive, Inc.) para obtener información de videojuegos (portadas, sinopsis, géneros, plataformas). No enviamos datos personales de usuario a IGDB. Ten en cuenta que las portadas y capturas se cargan directamente desde los servidores de imágenes de IGDB, por lo que tu navegador o la app, como con cualquier servidor web, les comunica tu dirección IP y datos técnicos de la conexión. Las sinopsis se traducen al español mediante el servicio de DeepL, al que únicamente se envía el texto de la sinopsis del videojuego, nunca datos personales de los usuarios.
+              </P>
+              <P>
+                <strong className="text-white">Contenido que compartes tú:</strong> cuando usas «Compartir» (imagen, enlace o texto de una reseña, enlace de una lista, etc.), lo envías a la aplicación o persona que elijas. A partir de ese momento ese contenido queda fuera de MyRankee y se rige por las condiciones de esa aplicación.
               </P>
 
               <div className="flex flex-col gap-2 mt-1">
                 <p className="text-white text-sm font-semibold">Transferencias internacionales de datos</p>
                 <P>
-                  Tu base de datos principal está alojada en la Unión Europea (Frankfurt, Alemania). No obstante, algunos de nuestros proveedores (Vercel, hCaptcha y Vercel Web Analytics) están ubicados en Estados Unidos, por lo que determinados datos pueden ser tratados fuera del Espacio Económico Europeo.
+                  Tu base de datos principal está alojada en la Unión Europea (Frankfurt, Alemania). No obstante, algunos de nuestros proveedores (Vercel, hCaptcha, Vercel Web Analytics y el servidor de imágenes de IGDB) están ubicados en Estados Unidos, por lo que determinados datos pueden ser tratados fuera del Espacio Económico Europeo.
                 </P>
                 <P>
                   En esos casos, las transferencias se realizan con las garantías adecuadas previstas por el RGPD, como las Cláusulas Contractuales Tipo aprobadas por la Comisión Europea o la adhesión de dichos proveedores al marco EU-U.S. Data Privacy Framework, según corresponda en cada caso.
@@ -201,20 +302,45 @@ export default function PrivacyPage() {
             <Section id="retencion" title="Retención de datos">
               <ul className="flex flex-col gap-1.5">
                 <Li>
-                  <strong className="text-white">Cuenta activa:</strong> Conservamos tus datos mientras
-                  mantengas tu cuenta activa.
+                  <strong className="text-white">Cuenta activa:</strong> conservamos tus datos mientras mantengas tu
+                  cuenta activa.
                 </Li>
                 <Li>
-                  <strong className="text-white">Eliminación de cuenta:</strong> Cuando eliminas tu cuenta,
-                  borramos permanentemente todos tus datos personales en un plazo máximo de 30 días, salvo
-                  obligación legal de conservarlos.
+                  <strong className="text-white">Eliminación de cuenta:</strong> cuando eliminas tu cuenta, borramos de
+                  forma inmediata e irreversible tu cuenta, tu perfil (incluida tu foto) y todo tu contenido y actividad.
+                  Los datos eliminados pueden permanecer durante un tiempo limitado en las copias de seguridad técnicas de
+                  nuestro proveedor de base de datos hasta que se sobrescriben, y solo se usarían para restaurar el
+                  servicio tras un fallo grave. Consulta el detalle en{' '}
+                  <Link href="/eliminar-cuenta" className="text-[#A855F7] hover:underline">Eliminar tu cuenta</Link>.
                 </Li>
                 <Li>
-                  <strong className="text-white">Registros de seguridad:</strong> Se conservan durante 12 meses
-                  para prevención de fraude.
+                  <strong className="text-white">Registros de seguridad:</strong> se conservan durante 12 meses para
+                  prevención de fraude y abuso, también tras eliminar la cuenta (sin vincularlos ya a tu perfil). Pueden
+                  incluir tu dirección IP, el navegador o dispositivo usado y, en algunos eventos, el usuario o correo
+                  introducido.
                 </Li>
                 <Li>
-                  <strong className="text-white">Tokens de email:</strong> Los tokens de verificación de email expiran en 24 horas; los tokens de recuperación de contraseña expiran en 1 hora.
+                  <strong className="text-white">Intentos de registro:</strong> la dirección IP y el correo de cada
+                  intento de registro se conservan 12 meses para evitar registros masivos.
+                </Li>
+                <Li>
+                  <strong className="text-white">Intentos de inicio de sesión y límites de uso:</strong> se borran
+                  automáticamente al poco tiempo (normalmente en menos de 24 horas).
+                </Li>
+                <Li>
+                  <strong className="text-white">Tokens de email:</strong> los tokens de verificación de email y de
+                  confirmación de cambio de correo expiran en 24 horas; los tokens de recuperación de contraseña expiran
+                  en 1 hora.
+                </Li>
+                <Li>
+                  <strong className="text-white">Sesiones:</strong> cada sesión caduca a los 30 días sin uso (se renueva
+                  mientras la usas). Cambiar la contraseña o «Cerrar sesión en todos los dispositivos» invalida las demás
+                  sesiones.
+                </Li>
+                <Li>
+                  <strong className="text-white">Datos en tu dispositivo:</strong> se borran al cerrar sesión (token) o
+                  cuando el sistema vacía la caché de la app. Consulta la{' '}
+                  <Link href="/cookies" className="text-[#A855F7] hover:underline">Política de Cookies</Link>.
                 </Li>
               </ul>
             </Section>
@@ -238,12 +364,20 @@ export default function PrivacyPage() {
                 <p className="text-white text-sm font-semibold mb-2">Cómo ejercer tus derechos</p>
                 <ul className="flex flex-col gap-1.5">
                   <Li>
-                    <strong className="text-white">Exportar tus datos:</strong> Ve a{' '}
-                    <Link href="/settings" className="text-[#A855F7] hover:underline">Configuración → Exportar mis datos</Link>
+                    <strong className="text-white">Exportar tus datos:</strong> en la web,{' '}
+                    <Link href="/settings?tab=peligro" className="text-[#A855F7] hover:underline">Configuración → Zona de peligro → Exportar mis datos</Link>;
+                    en la app, Perfil → ⚙ Ajustes → Zona de peligro → Exportar datos.
                   </Li>
                   <Li>
-                    <strong className="text-white">Eliminar tu cuenta:</strong> Ve a{' '}
-                    <Link href="/settings" className="text-[#A855F7] hover:underline">Configuración → Eliminar cuenta</Link>
+                    <strong className="text-white">Eliminar tu cuenta:</strong> en la web,{' '}
+                    <Link href="/settings?tab=peligro" className="text-[#A855F7] hover:underline">Configuración → Zona de peligro → Eliminar cuenta</Link>;
+                    en la app, Perfil → ⚙ Ajustes → Zona de peligro → Eliminar cuenta. Todos los pasos, y qué hacer si
+                    no puedes acceder a tu cuenta, en{' '}
+                    <Link href="/eliminar-cuenta" className="text-[#A855F7] hover:underline">Eliminar tu cuenta</Link>.
+                  </Li>
+                  <Li>
+                    <strong className="text-white">Rectificar tus datos:</strong> desde Configuración (web) o Ajustes
+                    (app) → Perfil y Cuenta.
                   </Li>
                   <Li>
                     <strong className="text-white">Otros derechos:</strong> Escríbenos a privacidad@myrankee.com
@@ -260,7 +394,7 @@ export default function PrivacyPage() {
 
             <Section id="edad" title="Edad mínima">
               <P>
-                Para registrarte y crear una cuenta en MyRankee debes tener al menos 14 años, de acuerdo con la legislación española en materia de protección de datos. Durante el registro deberás confirmar que cumples este requisito de edad.
+                Para registrarte y crear una cuenta en MyRankee, desde la web o desde la app, debes tener al menos 14 años, de acuerdo con la legislación española en materia de protección de datos. Durante el registro deberás confirmar que cumples este requisito de edad. Si tienes menos de 18 años, debes contar con el consentimiento de tu madre, padre o tutor legal.
               </P>
               <P>
                 Si tienes conocimiento de que un menor de 14 años nos ha facilitado datos personales, te rogamos que nos lo comuniques en privacidad@myrankee.com para proceder a su eliminación.
@@ -269,7 +403,7 @@ export default function PrivacyPage() {
 
             <Section id="cambios" title="Cambios en esta política de privacidad">
               <P>
-                Podemos actualizar esta política de privacidad ocasionalmente para reflejar cambios en el servicio o en la legislación aplicable. Cuando realicemos cambios significativos, te lo notificaremos por los medios apropiados (por ejemplo, mediante un aviso en la plataforma) antes de que entren en vigor. La fecha de &lsquo;Última actualización&rsquo; al inicio de esta página indica cuándo se revisó por última vez.
+                Podemos actualizar esta política de privacidad ocasionalmente para reflejar cambios en el servicio o en la legislación aplicable. Cuando realicemos cambios significativos, te lo notificaremos por los medios apropiados (por ejemplo, mediante un aviso en la web o en la app) antes de que entren en vigor. La fecha de &lsquo;Última actualización&rsquo; al inicio de esta página indica cuándo se revisó por última vez.
               </P>
             </Section>
 

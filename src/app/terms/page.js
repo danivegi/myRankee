@@ -11,6 +11,7 @@ export const metadata = {
 const SECTIONS = [
   { id: 'aceptacion',      label: 'Aceptación' },
   { id: 'descripcion',     label: 'Descripción del servicio' },
+  { id: 'app',             label: 'La app móvil' },
   { id: 'cuentas',         label: 'Cuentas de usuario' },
   { id: 'contenido',       label: 'Contenido del usuario' },
   { id: 'prohibido',       label: 'Contenido prohibido' },
@@ -54,7 +55,7 @@ export default function TermsPage() {
           <h1 className={`${anton.className} text-white text-4xl md:text-5xl leading-none`}>
             Términos de Servicio
           </h1>
-          <p className="text-[#71717A] text-sm">Última actualización: 7 de junio de 2026</p>
+          <p className="text-[#71717A] text-sm">Última actualización: 3 de diciembre de 2026</p>
         </div>
 
         <div className="flex gap-12">
@@ -77,8 +78,9 @@ export default function TermsPage() {
 
             <Section id="aceptacion" title="Aceptación de los términos">
               <P>
-                Al acceder o usar MyRankee, aceptas estos Términos de Servicio en su totalidad. Si no estás
-                de acuerdo con alguna parte de estos términos, no podrás acceder al servicio.
+                Al acceder o usar MyRankee, ya sea desde el sitio web myrankee.com o desde las aplicaciones de
+                MyRankee para Android e iOS (en adelante, «la app»), aceptas estos Términos de Servicio en su
+                totalidad. Si no estás de acuerdo con alguna parte de estos términos, no podrás acceder al servicio.
               </P>
               <P>
                 Al registrarte, declaras que has leído, comprendido y aceptado estos términos, así como nuestra{' '}
@@ -97,6 +99,46 @@ export default function TermsPage() {
                 El servicio se ofrece de forma gratuita. Nos reservamos el derecho de introducir funciones
                 de pago en el futuro, siempre con aviso previo.
               </P>
+              <P>
+                MyRankee está disponible en la web y en la app. Ambas dan acceso al mismo servicio con la misma
+                cuenta: lo que haces en una se refleja en la otra.
+              </P>
+            </Section>
+
+            <Section id="app" title="La app móvil">
+              <P>
+                <strong className="text-white">Licencia de uso.</strong> Te concedemos una licencia personal, limitada,
+                no exclusiva, intransferible y revocable para descargar, instalar y usar la app en los dispositivos que
+                poseas o controles, únicamente para usar MyRankee conforme a estos términos. No puedes descompilar,
+                modificar, distribuir ni crear obras derivadas de la app, salvo en la medida en que la ley lo permita
+                expresamente.
+              </P>
+              <P>
+                <strong className="text-white">Tiendas de aplicaciones.</strong> La app se distribuye a través de
+                Google Play y App Store. Su descarga y sus actualizaciones también se rigen por las condiciones de la
+                tienda correspondiente. Si descargas la app desde App Store, se aplica además el Acuerdo de Licencia de
+                Usuario Final estándar de Apple; en caso de contradicción, prevalecen estos términos en lo que la ley y
+                las condiciones de Apple permitan. Google y Apple no son parte de estos términos ni responsables de la
+                app ni de su contenido, ni están obligados a prestar soporte sobre ella: para cualquier consulta,
+                contacta con nosotros.
+              </P>
+              <P>
+                <strong className="text-white">Requisitos y actualizaciones.</strong> La app necesita conexión a
+                internet y una versión compatible del sistema operativo. Podemos publicar actualizaciones que corrijan
+                errores o añadan funciones, y dejar de dar soporte a versiones antiguas de la app o del sistema
+                operativo. Algunas funciones pueden requerir la versión más reciente.
+              </P>
+              <P>
+                <strong className="text-white">Permisos.</strong> La app solo solicita los permisos del dispositivo
+                necesarios para las funciones que usas (por ejemplo, acceso a tus fotos para elegir tu foto de perfil).
+                Puedes consultar el detalle en nuestra{' '}
+                <Link href="/privacy#app" className="text-[#A855F7] hover:underline">Política de Privacidad</Link>.
+              </P>
+              <P>
+                <strong className="text-white">Desinstalar no elimina tu cuenta.</strong> Si quieres eliminar tu cuenta
+                y tus datos, sigue los pasos de{' '}
+                <Link href="/eliminar-cuenta" className="text-[#A855F7] hover:underline">Eliminar tu cuenta</Link>.
+              </P>
             </Section>
 
             <Section id="cuentas" title="Cuentas de usuario">
@@ -104,16 +146,10 @@ export default function TermsPage() {
                 <p className="text-white text-sm font-semibold">Requisitos de edad</p>
                 <ul className="flex flex-col gap-1.5">
                   <Li>
-                    Si resides en España, debes tener al menos <strong className="text-white">14 años</strong> para
-                    registrarte.
+                    Debes tener al menos <strong className="text-white">14 años</strong> para registrarte.
                   </Li>
                   <Li>
-                    Si resides en otro país de la UE o fuera de ella, debes tener al menos{' '}
-                    <strong className="text-white">16 años</strong>, salvo que la legislación de tu país fije
-                    un umbral inferior.
-                  </Li>
-                  <Li>
-                    Si eres menor de 18 años, debes contar con el consentimiento de tu tutor legal.
+                    Si tienes menos de 18 años, debes contar con el consentimiento de tu madre, padre o tutor legal.
                   </Li>
                 </ul>
               </div>
@@ -126,6 +162,11 @@ export default function TermsPage() {
                   <Li>Debes notificarnos inmediatamente cualquier uso no autorizado de tu cuenta.</Li>
                   <Li>No puedes crear más de una cuenta por persona.</Li>
                   <Li>No puedes transferir o vender tu cuenta a terceros.</Li>
+                  <Li>
+                    Tu cuenta es la misma en la web y en la app; protege el acceso a los dispositivos en los que tengas
+                    la sesión iniciada. Si pierdes un dispositivo, cambia tu contraseña o usa «Cerrar sesión en todos
+                    los dispositivos».
+                  </Li>
                 </ul>
               </div>
             </Section>
@@ -148,6 +189,17 @@ export default function TermsPage() {
               <P>
                 Al publicar contenido, declaras que tienes los derechos necesarios para hacerlo y que
                 no vulneras derechos de terceros.
+              </P>
+              <P>
+                <strong className="text-white">Imágenes para compartir:</strong> puedes generar imágenes y textos con
+                tus puntuaciones y reseñas para compartirlos fuera de MyRankee. Lo que compartes así sale de la
+                plataforma: no podemos retirarlo de otros servicios aunque después lo borres en MyRankee.
+              </P>
+              <P>
+                <strong className="text-white">Reportes y bloqueos:</strong> desde la web y desde la app puedes
+                reportar reseñas, comentarios, listas y usuarios que incumplan estos términos, y bloquear a otros
+                usuarios. Revisamos los reportes y podemos retirar el contenido o suspender la cuenta responsable,
+                según la sección «Suspensión y eliminación de cuentas».
               </P>
             </Section>
 
@@ -193,6 +245,10 @@ export default function TermsPage() {
                 <Li>No somos responsables de pérdidas de datos debidas a fallos técnicos.</Li>
                 <Li>No somos responsables de las opiniones expresadas por los usuarios.</Li>
                 <Li>No somos responsables de daños indirectos, incidentales o consecuentes.</Li>
+                <Li>
+                  No somos responsables de fallos causados por tu dispositivo, tu sistema operativo, tu conexión a
+                  internet o las tiendas de aplicaciones.
+                </Li>
                 <Li>Nuestra responsabilidad máxima total no superará 100 €.</Li>
               </ul>
             </Section>
@@ -207,7 +263,9 @@ export default function TermsPage() {
                 <Li>Eliminación permanente: para infracciones graves o reincidentes.</Li>
                 <Li>
                   Puedes eliminar tu propia cuenta en cualquier momento desde{' '}
-                  <Link href="/settings" className="text-[#A855F7] hover:underline">Configuración</Link>.
+                  <Link href="/settings?tab=peligro" className="text-[#A855F7] hover:underline">Configuración</Link>{' '}
+                  en la web o desde Ajustes en la app. Consulta los pasos y qué datos se eliminan en{' '}
+                  <Link href="/eliminar-cuenta" className="text-[#A855F7] hover:underline">Eliminar tu cuenta</Link>.
                 </Li>
               </ul>
               <P>
@@ -219,7 +277,8 @@ export default function TermsPage() {
             <Section id="modificaciones" title="Modificaciones del servicio">
               <P>
                 Podemos modificar, suspender o discontinuar cualquier parte del servicio en cualquier momento.
-                Te notificaremos con al menos 30 días de antelación ante cambios significativos en estos términos.
+                Te notificaremos con al menos 30 días de antelación ante cambios significativos en estos términos,
+                mediante un aviso en la web o en la app.
               </P>
               <P>
                 El uso continuado de MyRankee tras la publicación de cambios constituye la aceptación

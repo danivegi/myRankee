@@ -99,3 +99,19 @@
   in-memory counter (never blocks everyone, never unlimited). Old rows: ~1% of calls delete windows > 3 h old.
 - `checkRateLimit` (sync, in-memory, per instance): only the high-volume `read:` limits.
 - The table must exist before deploying code that uses it (`db/migrations/002-rate-limits.sql`).
+
+## Legal pages & data retention (web + mobile app)
+
+- `/privacy`, `/terms`, `/cookies` and `/eliminar-cuenta` cover the web **and** the Android/iOS app. `/eliminar-cuenta`
+  is public (no sign-in) and is the account-deletion URL declared in Google Play. Their "Última actualización" date and
+  `LEGAL_UPDATED_AT` in `src/app/sitemap.js` go together. Drafts, audit and Play Console answers: `docs/legal-drafts/`.
+- What the texts promise, and the code that makes it true — change both together:
+  - Account deletion (`api/users/delete-account`) is immediate, deletes everything listed on `/eliminar-cuenta`, unlinks
+    `security_logs` (`user_id = NULL`), logs `account_deleted` **without** the old id, removes the avatar files
+    (`removeAvatarFiles`, `src/lib/avatar-storage.js`) and revalidates the profile page.
+  - Avatars: one file per user, `avatars/<id>.<jpg|png|webp>`. Uploading removes the other formats; removing the avatar
+    only clears `avatar_url` once the files are gone (500 otherwise).
+  - `security_logs` and `registration_attempts`: kept 12 months. `logSecurityEvent` purges older rows in ~1% of calls
+    (`purgeExpiredSecurityData`, no cron).
+- If you add a new kind of personal data, a third-party service, a device permission or an email, update the privacy
+  policy (and `docs/legal-drafts/06-google-play.md` for the app).

@@ -1,9 +1,9 @@
 import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { supabase } from '@/lib/supabase';
+import { AVATAR_BUCKET as BUCKET, avatarPath, removeAvatarFiles } from '@/lib/avatar-storage';
 import { checkSharedRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
-const BUCKET = 'avatars';
 const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
 
 // Accepted formats, detected from the file's bytes (the declared type is
@@ -13,8 +13,6 @@ const FORMATS = [
   { ext: 'png',  contentType: 'image/png',  matches: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) },
   { ext: 'webp', contentType: 'image/webp', matches: (b) => b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' },
 ];
-
-const avatarPath = (userId, ext) => `${userId}.${ext}`;
 
 export async function POST(request) {
   const session = await requireUser(request);
@@ -54,10 +52,10 @@ export async function POST(request) {
     return Response.json({ error: 'Error al subir la imagen' }, { status: 500 });
   }
 
-  // Remove the user's avatar in any other format so no stale file is left behind
-  const stale = FORMATS.filter((f) => f !== format).map((f) => avatarPath(user.id, f.ext));
-  const { error: cleanupError } = await supabase.storage.from(BUCKET).remove(stale);
-  if (cleanupError) console.error('[avatar] cleanup error:', cleanupError);
+  // The upload overwrote the file in the same format; remove the other formats so no old photo is left
+  // behind (the new one is already saved, so a failure here is only logged).
+  const cleanupError = await removeAvatarFiles(user.id, { keepExt: format.ext });
+  if (cleanupError) console.error('[avatar] cleanup error:', cleanupError.message ?? cleanupError);
 
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
   const avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
@@ -72,7 +70,13 @@ export async function DELETE(request) {
   if (session.response) return session.response;
   const user = session.user;
 
-  await supabase.storage.from(BUCKET).remove(FORMATS.map((f) => avatarPath(user.id, f.ext)));
+  // Only clear avatar_url once the file is gone: otherwise the photo would stay public while the user is
+  // told it was removed.
+  const removeError = await removeAvatarFiles(user.id);
+  if (removeError) {
+    console.error('[avatar] remove error:', removeError.message ?? removeError);
+    return Response.json({ error: 'No se ha podido eliminar la foto. Inténtalo de nuevo.' }, { status: 500 });
+  }
   await pool.query('UPDATE users SET avatar_url = NULL WHERE id = $1', [user.id]);
 
   return Response.json({ success: true });
