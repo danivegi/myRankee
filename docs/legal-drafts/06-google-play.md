@@ -41,7 +41,6 @@ Para todos: **Recogido = Sí · Compartido = No**.
 | Actividad en la app → **Otras acciones** | No | Opcional | Funciones de la app · Personalización | Me gusta, seguir usuarios/listas, favoritos, Top 5, backlog, bloqueos, logros, preferencias de notificación |
 | Actividad en la app → **Interacciones en la app** | No | Obligatorio | Prevención de fraudes, seguridad y cumplimiento | **hCaptcha**: toques, desplazamientos y tiempo en la verificación anti-bots (registro e inicio de sesión tras fallos) |
 | Dispositivo u otros IDs → **Dispositivo u otros IDs** | No | Obligatorio | Prevención de fraudes, seguridad y cumplimiento | **hCaptcha**: IP, tipo de dispositivo, sistema operativo y datos del navegador de la ventana de verificación |
-| Información y rendimiento de la app → **Diagnósticos** | No | Obligatorio | Funciones de la app | **hCaptcha**: informes de errores de su ventana de verificación (Sentry, activado por defecto) |
 
 ### Decisión sobre hCaptcha (opción prudente)
 
@@ -55,13 +54,17 @@ hCaptcha **no publica** una guía para el formulario de Google Play. Lo que sí 
   actúa como **encargado del tratamiento** (GDPR) / proveedor de servicios: por eso es "Recogido", no "Compartido".
 - El manifiesto de privacidad de su SDK de iOS solo declara "Product Interaction" sin vincular. Es menos de lo que dice su
   política, así que no basta como referencia.
-- La biblioteca de React Native que usamos activa los informes de errores (Sentry) salvo que se pase `sentry={false}`, y la app no
-  lo pasa.
+- La biblioteca de React Native que usamos activa por defecto los informes de errores a Sentry. **La app pasa `sentry={false}`**
+  al componente `Captcha` (`src/components/Captcha.tsx` en el proyecto de la app, comprobado por `__tests__/captcha.test.tsx`),
+  así que la verificación no envía informes de errores.
 
-Por eso se declaran las tres filas marcadas **hCaptcha**. Como hCaptcha conserva los datos, ninguna es "efímera". Son
+Por eso se declaran las dos filas marcadas **hCaptcha**. Como hCaptcha conserva los datos, ninguna es "efímera". Son
 **obligatorias** porque el registro exige la verificación.
 
-Si más adelante la app pasa `sentry={false}` al componente `Captcha`, se puede quitar "Diagnósticos".
+**"Diagnósticos" no se declara.** Hubo una versión de este documento que lo incluía, porque al principio la app dejaba Sentry
+activado. Ya no hace falta, porque la app desactiva Sentry. **Importante:** sube a Google Play una versión que ya incluya
+`sentry={false}`. Si un día se quita, hay que volver a declarar "Información y rendimiento de la app → Diagnósticos"
+(obligatorio, Funciones de la app).
 
 ### Lo que **no** se declara (y por qué)
 
@@ -69,10 +72,10 @@ Si más adelante la app pasa `sentry={false}` al componente `Captcha`, se puede 
 |---|---|
 | Ubicación (aproximada o precisa) | No se pide ubicación ni se calcula a partir de la IP |
 | Información financiera, Salud, Contactos, Calendario, Mensajes (SMS, correos), Audio, Archivos y documentos, Navegación web, Aplicaciones instaladas | No se recogen. Los comentarios son públicos, no mensajes privados. La exportación JSON la genera el servidor para el usuario: no es un archivo subido |
-| Información y rendimiento de la app → Registros de fallos | No hay SDK de informes de fallos en la app. Android vitals lo recoge Google, no la app |
+| Información y rendimiento de la app (registros de fallos, diagnósticos) | No hay SDK de informes de fallos en la app y los informes de errores de hCaptcha (Sentry) están desactivados (`sentry={false}`). Android vitals lo recoge Google, no la app |
 
 (Nosotros no medimos pantallas ni toques, ni usamos el ID de publicidad, Android ID, IMEI, etc. Las filas de "Interacciones en la
-app", "Dispositivo u otros IDs" y "Diagnósticos" se declaran **solo por hCaptcha**.)
+app" y "Dispositivo u otros IDs" se declaran **solo por hCaptcha**.)
 
 > Cuando se añadan las **notificaciones push**: añadir la finalidad "Funciones de la app" a "Dispositivo u otros IDs" (token
 > push) y revisar el texto de privacidad.
@@ -132,8 +135,8 @@ Misma información, con las categorías de Apple:
   - Contenido del usuario (fotos y otro contenido).
   - Identificadores (ID de usuario).
   - Uso (interacciones con el producto: me gusta, seguir).
-- **Datos no vinculados al usuario** (hCaptcha): Uso (interacción con el producto) e Identificadores/Diagnósticos, con la
-  finalidad de seguridad/funcionalidad.
+- **Datos no vinculados al usuario** (hCaptcha): Uso (interacción con el producto) e Identificadores (dispositivo), con
+  finalidad de seguridad/funcionalidad. Sin Diagnósticos: la app desactiva los informes de errores de hCaptcha.
 - Finalidades: **Funcionalidad de la app** y, para el correo, **Otras finalidades / seguridad**.
 - **Rastreo: No.** No se necesita App Tracking Transparency.
 - Historial de búsqueda: Apple no lo considera "recogido" si no se guarda más allá de responder a la petición → **no se declara**.
