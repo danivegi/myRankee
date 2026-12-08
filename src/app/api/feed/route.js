@@ -24,6 +24,12 @@ function timeAgo(date) {
 // backlog), placed at its latest activity.
 const PAGE_SIZE = 20;
 
+// "Popular" tab window: cards built from the activity of the last POPULAR_WINDOW_DAYS days. 30 while the
+// community is small (with 7 the tab was almost empty and nearly the same as "Reciente"); it can go back to 7
+// when there's more activity. Review likes only count for a card when the review is inside this window.
+const POPULAR_WINDOW_DAYS = 30;
+const POPULAR_WINDOW_SQL = `a.created_at > NOW() - INTERVAL '${POPULAR_WINDOW_DAYS} days'`;
+
 // Includes base WHERE so downstream queries extend with AND
 const FEED_SELECT = `
   SELECT a.id, a.user_id, a.igdb_game_id, a.type, a.metadata, a.created_at,
@@ -75,7 +81,7 @@ async function pageCards({ tab, viewerId, hidden, cursor }) {
   let likesCol = '';
 
   if (tab === 'popular') {
-    where.push(`a.created_at > NOW() - INTERVAL '7 days'`);
+    where.push(POPULAR_WINDOW_SQL);
     likesJoin = `
       LEFT JOIN reviews r ON r.id = (a.metadata->>'review_id')::int
       LEFT JOIN (SELECT review_id, COUNT(*) AS like_count FROM review_likes GROUP BY review_id) lc
@@ -185,7 +191,7 @@ export async function GET(request) {
       const res = await pool.query(
         `${FEED_SELECT}
          AND (a.user_id, a.igdb_game_id) IN (SELECT * FROM unnest($1::int[], $2::int[]))
-         ${feedTab === 'popular' ? `AND a.created_at > NOW() - INTERVAL '7 days'` : ''}
+         ${feedTab === 'popular' ? `AND ${POPULAR_WINDOW_SQL}` : ''}
          ORDER BY a.created_at DESC, a.id DESC`,
         [cards.map((c) => c.user_id), cards.map((c) => c.igdb_game_id)]
       );
