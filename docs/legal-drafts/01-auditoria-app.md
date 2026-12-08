@@ -14,7 +14,7 @@ configuración nativa final (`npx expo config --type introspect`, que no escribe
 | Notificaciones push | **No** | No hay `expo-notifications`. Las notificaciones son solo dentro de la app (campana, consulta cada 60 s mientras está abierta) | Las push son la siguiente fase: **habrá que actualizar los textos y el formulario de Google Play cuando se añadan** (token del dispositivo enviado al servidor y a Expo/APNs/FCM) |
 | Ubicación, contactos, calendario, Bluetooth, biometría | **No** | — | `NSFaceIDUsageDescription` aparece por defecto (problema B), pero la app no usa Face ID |
 | Internet | Sí (implícito) | Toda la app | `INTERNET` |
-| Portapapeles | No es un permiso, solo escritura | Al pulsar "Copiar enlace", "Copiar texto", "Copiar imagen" o el nombre de Discord de un perfil | `expo-clipboard` `setStringAsync` / `setImageAsync`. **La app nunca lee el portapapeles** |
+| Portapapeles | No es un permiso, solo escritura | Al pulsar "Copiar enlace", "Copiar texto", "Copiar imagen" o el nombre de Discord de un perfil, y al compartir o guardar la tarjeta en formato "Historia" (copia el enlace para el sticker «Enlace» de Instagram) | `expo-clipboard` `setStringAsync` / `setImageAsync`. **La app nunca lee el portapapeles** |
 
 ## 2. Datos guardados en el dispositivo
 

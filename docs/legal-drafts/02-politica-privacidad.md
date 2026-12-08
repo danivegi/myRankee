@@ -101,7 +101,9 @@ Título nuevo: **"Almacenamiento en tu navegador o dispositivo"**
 - No incluye herramientas de analítica, de publicidad ni de seguimiento, y no usa identificadores de publicidad del dispositivo.
 - No incluye herramientas de informes de errores de terceros.
 - No envía notificaciones push. `[PENDIENTE: actualizar este punto cuando se añadan las notificaciones push]`
-- Solo escribe en el portapapeles cuando pulsas un botón de «Copiar»; nunca lee su contenido.
+- Solo escribe en el portapapeles cuando pulsas un botón de «Copiar» o cuando compartes o guardas una imagen en formato
+  «Historia»: entonces copia el enlace de lo que compartes, para que puedas pegarlo con el sticker «Enlace» de Instagram.
+  Nunca lee el contenido del portapapeles.
 
 **Tiendas de aplicaciones**
 

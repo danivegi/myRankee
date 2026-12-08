@@ -213,7 +213,11 @@ export default function PrivacyPage() {
                   </Li>
                   <Li>No incluye herramientas de informes de errores de terceros.</Li>
                   <Li>No envía notificaciones push.</Li>
-                  <Li>Solo escribe en el portapapeles cuando pulsas un botón de «Copiar»; nunca lee su contenido.</Li>
+                  <Li>
+                    Solo escribe en el portapapeles cuando pulsas un botón de «Copiar» o cuando compartes o guardas una
+                    imagen en formato «Historia»: entonces copia el enlace de lo que compartes, para que puedas pegarlo con
+                    el sticker «Enlace» de Instagram. Nunca lee el contenido del portapapeles.
+                  </Li>
                 </ul>
               </div>
 
