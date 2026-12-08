@@ -71,6 +71,16 @@
 - `RatingModal` (`src/app/components/RatingModal.jsx`) is the one "Puntuar juego" modal: the game page
   (`GameInteractions`) and the home hero (`QuickRateModal`, which prefills it from `/api/ratings` + the first page of
   `/api/reviews` → `viewer_review`) both use it.
+- **Rating marks the game as played** (`POST /api/ratings`, one transaction with the rating): not in the backlog →
+  "jugado"; "pendiente" → "jugado"; "jugando"/"jugado" unchanged. Response adds `backlog_status`, `backlog_changed`,
+  `backlog_previous_status`; achievements are checked after the commit (backlog ones can unlock). No extra activity row
+  for that automatic change (the feed merges a user's actions on a game into one card: the rating card already shows it).
+  The modal toasts "Puntuado y marcado como jugado ✓" when `backlog_changed`; the game page sets its backlog buttons from it.
+- **Quitar puntuación** (`DELETE /api/ratings?igdb_game_id=`, owner = the token, idempotent → `{removed}`): deletes the
+  rating and its `rating` activity rows, expires the game's stats. **Keeps the review** (reviews are their own table,
+  joined to ratings with a LEFT JOIN: a review without a rating shows without stars) and the backlog status. Offered in
+  `RatingModal` when the game is already rated, confirmed with `RemoveRatingConfirm` (ModalPortal); the text
+  (`removeRatingMessage`) is the app's.
 - `/login?next=<path>`: after signing in the login page goes to `next` when it's a same-site path (`safeNext`), else `/`.
   The home's "Puntuar" while signed out sends `next=/?rate=<id>` and the home opens the modal on return (read with
   `useSyncExternalStore`, never `useSearchParams`: the home is static), then drops `?rate`.

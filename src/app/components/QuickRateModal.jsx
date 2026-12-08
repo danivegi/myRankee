@@ -51,6 +51,7 @@ export default function QuickRateModal({ gameId, onClose, onSessionExpired }) {
       onAchievementsUnlocked={(achievements) => fireAchievementToasts(achievements, addAchievementToast)}
       // Same signal the game page sends after saving (PersonalRating listens to it).
       onSubmit={(score) => window.dispatchEvent(new CustomEvent('personal-rating-updated', { detail: { gameId: Number(gameId), score } }))}
+      onRemoved={() => window.dispatchEvent(new CustomEvent('personal-rating-updated', { detail: { gameId: Number(gameId), score: null } }))}
     />
   );
 }

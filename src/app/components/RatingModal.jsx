@@ -2,6 +2,8 @@
 
 // The "Puntuar juego" modal (score + optional review), shared by the game page and the home's hero
 // "Puntuar" button. Saves the rating, then the review if there's text; toasts and errors as on the game page.
+// Rating marks the game as played on the server (backlog_status / backlog_changed in the response). An already
+// rated game can also have its rating removed ("Quitar puntuación", confirmed first).
 import { useState } from 'react';
 import { anton } from '@/lib/fonts';
 import ModalPortal from '@/app/components/ModalPortal';
@@ -72,14 +74,97 @@ function StarPicker({ value, onChange }) {
   );
 }
 
+// ── "Quitar puntuación" confirmation ─────────────────────────────────────────
+
+function RemoveRatingConfirm({ hasReview, removing, onCancel, onConfirm }) {
+  return (
+    <ModalPortal onClose={() => { if (!removing) onCancel(); }} label="Quitar puntuación">
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}
+      onClick={() => { if (!removing) onCancel(); }}
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl border border-[#1A1A1A] bg-[#111111] p-6 flex flex-col gap-5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex flex-col gap-2">
+          <h3 className="text-white font-semibold text-base">Quitar puntuación</h3>
+          <p className="text-[#9CA3AF] text-sm leading-relaxed">{removeRatingMessage(hasReview)}</p>
+        </div>
+        <div className="flex gap-3">
+          <button
+            onClick={onCancel}
+            disabled={removing}
+            className="flex-1 rounded-xl border border-[#1A1A1A] text-[#9CA3AF] text-sm py-2.5 hover:border-[#3F3F46] hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={removing}
+            className="flex-1 rounded-xl text-sm py-2.5 font-medium transition-all cursor-pointer disabled:opacity-40"
+            style={{ backgroundColor: '#EF4444', color: '#fff' }}
+          >
+            {removing ? 'Quitando…' : 'Quitar'}
+          </button>
+        </div>
+      </div>
+    </div>
+    </ModalPortal>
+  );
+}
+
+/** Same text as the app's confirmation. */
+export function removeRatingMessage(hasReview) {
+  return hasReview
+    ? 'Se borrará tu puntuación de este juego. Tu reseña se mantiene (sin estrellas) y tu estado en el backlog no cambia.'
+    : 'Se borrará tu puntuación de este juego. Tu estado en el backlog no cambia.';
+}
+
 // ── Rating modal ──────────────────────────────────────────────────────────────
 
-export default function RatingModal({ gameId, onClose, onSubmit, onAchievementsUnlocked, initialScore = 0, initialContent = '' }) {
+/**
+ * onSubmit(score, rating): `rating` = the POST /api/ratings response (backlog_status, backlog_changed…).
+ * onRemoved(): the rating was removed (only offered when initialScore > 0, i.e. the game is already rated).
+ */
+export default function RatingModal({ gameId, onClose, onSubmit, onRemoved, onAchievementsUnlocked, initialScore = 0, initialContent = '' }) {
   const { addToast } = useToast();
   const [score, setScore]     = useState(initialScore);
   const [content, setContent] = useState(initialContent);
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const alreadyRated = initialScore > 0;
+
+  async function handleRemove() {
+    setRemoving(true);
+    setError('');
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/ratings?igdb_game_id=${encodeURIComponent(gameId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const message = apiErrorMessage(await readJson(res), 'No se ha podido quitar la puntuación.');
+        setConfirmRemove(false);
+        setError(message);
+        addToast(message, 'error');
+        return;
+      }
+      addToast('Puntuación eliminada');
+      onRemoved?.();
+      onClose();
+    } catch {
+      setConfirmRemove(false);
+      setError('Error de conexión. Inténtalo de nuevo.');
+      addToast('Error de conexión. Inténtalo de nuevo.', 'error');
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   async function handleSubmit() {
     if (score === 0) { setError('Selecciona una puntuación para continuar'); return; }
@@ -100,7 +185,7 @@ export default function RatingModal({ gameId, onClose, onSubmit, onAchievementsU
         addToast(message, 'error');
         return;
       }
-      addToast('¡Juego puntuado correctamente!');
+      addToast(ratingData?.backlog_changed ? 'Puntuado y marcado como jugado ✓' : '¡Juego puntuado correctamente!');
 
       const allAchievements = [];
       if (Array.isArray(ratingData?.new_achievements)) {
@@ -120,7 +205,7 @@ export default function RatingModal({ gameId, onClose, onSubmit, onAchievementsU
           setError(message);
           addToast(message, 'error');
           onAchievementsUnlocked(allAchievements);
-          onSubmit(score);
+          onSubmit(score, ratingData);
           return;
         }
         addToast('¡Reseña publicada!');
@@ -132,7 +217,7 @@ export default function RatingModal({ gameId, onClose, onSubmit, onAchievementsU
       // Fire achievements BEFORE closing — onAchievementsUnlocked runs in GameInteractions
       // which stays mounted, avoiding any stale-closure/unmount timing issue.
       onAchievementsUnlocked(allAchievements);
-      onSubmit(score);
+      onSubmit(score, ratingData);
       onClose();
     } catch {
       setError('Error al guardar. Inténtalo de nuevo.');
@@ -178,6 +263,17 @@ export default function RatingModal({ gameId, onClose, onSubmit, onAchievementsU
 
         {error && <p className="text-red-400 text-sm">{error}</p>}
 
+        {alreadyRated && (
+          <button
+            type="button"
+            onClick={() => setConfirmRemove(true)}
+            disabled={loading || removing}
+            className="self-start -mt-2 text-sm text-[#EF4444] hover:text-[#F87171] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Quitar puntuación
+          </button>
+        )}
+
         <div className="flex gap-3">
           <button
             onClick={onClose}
@@ -195,6 +291,14 @@ export default function RatingModal({ gameId, onClose, onSubmit, onAchievementsU
         </div>
       </div>
     </div>
+    {confirmRemove && (
+      <RemoveRatingConfirm
+        hasReview={!!initialContent.trim()}
+        removing={removing}
+        onCancel={() => setConfirmRemove(false)}
+        onConfirm={handleRemove}
+      />
+    )}
     </ModalPortal>
   );
 }

@@ -500,6 +500,7 @@ export default function GameInteractions({ gameId, gameData }) {
       if (res.ok) {
         setReviews((prev) => prev.filter((r) => r.id !== reviewId));
         setViewerReview((v) => (v?.id === reviewId ? null : v));
+        setMyReviewContent(''); // only the author can delete it: it was mine
         setDeleteConfirmId(null);
         addToast('Reseña eliminada', 'success');
         loadStats();
@@ -625,9 +626,19 @@ export default function GameInteractions({ gameId, gameData }) {
     requireAuth(() => setModalOpen(true));
   }
 
-  function handleSubmitted(submittedScore) {
+  function handleSubmitted(submittedScore, rating) {
     setMyScore(submittedScore);
+    // Rating marks the game as played (server-side): the backlog buttons follow the response.
+    if (rating && 'backlog_status' in rating) setBacklog(rating.backlog_status ?? null);
     window.dispatchEvent(new CustomEvent('personal-rating-updated', { detail: { gameId, score: submittedScore } }));
+    loadStats();
+    loadReviews();
+  }
+
+  // "Quitar puntuación": the review (if any) stays without stars; the backlog status doesn't change.
+  function handleRatingRemoved() {
+    setMyScore(0);
+    window.dispatchEvent(new CustomEvent('personal-rating-updated', { detail: { gameId, score: null } }));
     loadStats();
     loadReviews();
   }
@@ -893,6 +904,7 @@ export default function GameInteractions({ gameId, gameData }) {
           gameId={gameId}
           onClose={() => setModalOpen(false)}
           onSubmit={handleSubmitted}
+          onRemoved={handleRatingRemoved}
           onAchievementsUnlocked={handleAchievementsUnlocked}
           initialScore={myScore}
           initialContent={myReviewContent}
