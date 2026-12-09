@@ -1265,9 +1265,15 @@ function ReviewCard({ review, token, viewerUsername, reviewAuthorUsername }) {
   const [commentsCount,     setCommentsCount]     = useState(review.comments_count ?? 0);
   const [shareOpen,         setShareOpen]         = useState(false);
   const [reportOpen,        setReportOpen]        = useState(false);
+  const router       = useRouter();
+  const { addToast } = useToast();
 
   async function handleLike() {
-    if (!token) return;
+    if (!token) {
+      // Visitors go to login and come back here (a signed-in viewer whose token isn't loaded yet just waits).
+      if (!localStorage.getItem('token')) goToLogin(router);
+      return;
+    }
     if (liking) return;
     setLiking(true);
     const newLiked = !liked;
@@ -1275,22 +1281,27 @@ function ReviewCard({ review, token, viewerUsername, reviewAuthorUsername }) {
     setLikesCount((c) => c + (newLiked ? 1 : -1));
     setHeartAnim(true);
     setTimeout(() => setHeartAnim(false), 600);
+    const rollback = () => {
+      setLiked(!newLiked);
+      setLikesCount((c) => c - (newLiked ? 1 : -1));
+    };
     try {
       const res = await fetch(`/api/reviews/${review.id}/like`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
+      const data = await readJson(res);
       if (res.ok) {
-        const data = await res.json();
         setLiked(data.liked);
         setLikesCount(data.likes_count);
       } else {
-        setLiked(!newLiked);
-        setLikesCount((c) => c - (newLiked ? 1 : -1));
+        // e.g. 403 blocked ("Has bloqueado a este usuario…" / "No puedes realizar esta acción.")
+        rollback();
+        addToast(apiErrorMessage(data, 'No se ha podido dar me gusta'), 'error');
       }
     } catch {
-      setLiked(!newLiked);
-      setLikesCount((c) => c - (newLiked ? 1 : -1));
+      rollback();
+      addToast('Error de conexión', 'error');
     } finally {
       setLiking(false);
     }
@@ -1330,7 +1341,7 @@ function ReviewCard({ review, token, viewerUsername, reviewAuthorUsername }) {
             {/* Like */}
             <button
               onClick={handleLike}
-              disabled={liking || !token}
+              disabled={liking}
               className={`flex items-center gap-1.5 text-xs transition-colors cursor-pointer disabled:cursor-default ${
                 liked ? 'text-[#A855F7]' : 'text-[#71717A] hover:text-white'
               }`}
@@ -1387,6 +1398,7 @@ function ReviewCard({ review, token, viewerUsername, reviewAuthorUsername }) {
             reviewId={review.id}
             reviewAuthorUsername={reviewAuthorUsername}
             currentUsername={viewerUsername}
+            signedIn={!!token}
             onCountChange={(c) => setCommentsCount(c)}
           />
         </div>
