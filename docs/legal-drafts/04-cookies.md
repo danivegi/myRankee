@@ -2,7 +2,7 @@
 
 - Última actualización: **[día de publicación]**.
 - Índice (`SECTIONS`): se añade **"En la app móvil"** (`id: 'app'`) después de "Almacenamiento local". Queda:
-  ¿Qué son las cookies? · Almacenamiento local · En la app móvil · Gestión en el navegador · Preferencias en MyRankee.
+  ¿Qué son las cookies? · Almacenamiento local · En la app móvil · Gestión en el navegador · Preferencias en myRankee.
 - La app **no necesita banner de consentimiento**: todo lo que guarda es estrictamente necesario para el servicio que pides
   (art. 22.2 LSSI, excepción de almacenamiento técnico).
 
@@ -10,14 +10,14 @@
 
 ## ¿Qué son las cookies? [AÑADE un párrafo al final]
 
-> En la app de MyRankee para Android e iOS no se usan cookies. La app guarda en tu dispositivo solo la información técnica necesaria
+> En la app de myRankee para Android e iOS no se usan cookies. La app guarda en tu dispositivo solo la información técnica necesaria
 > para funcionar, que te explicamos en la sección «En la app móvil».
 
 ## Almacenamiento local que usamos (web)
 
 - Título **[SUSTITUYE]**: «Almacenamiento local que usamos en la web».
 - Fila `token`, duración **[SUSTITUYE]**: antes «Hasta cerrar sesión o expiración (7 días)» →
-  **«Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas MyRankee)»**.
+  **«Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas myRankee)»**.
 - Resto de la sección **[SIN CAMBIOS]**.
 - **[NUEVO]** al final de la sección:
 
@@ -34,7 +34,7 @@ Tabla con el mismo componente `CookieRow`:
 
 | Nombre | Categoría | Finalidad | Duración |
 |---|---|---|---|
-| Token de sesión | Esencial | Mantiene tu sesión iniciada. Se guarda cifrado en el almacenamiento seguro del sistema (Llavero en iOS, Keystore en Android). | Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas MyRankee) |
+| Token de sesión | Esencial | Mantiene tu sesión iniciada. Se guarda cifrado en el almacenamiento seguro del sistema (Llavero en iOS, Keystore en Android). | Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas myRankee) |
 | Caché de imágenes | Esencial | Guarda las portadas, avatares e imágenes que ya has visto para que la app cargue más rápido y gaste menos datos. | Hasta que el sistema necesita espacio, borras los datos de la app o la desinstalas |
 | Archivos temporales | Esencial | Imágenes que generas para compartir y el archivo de exportación de tus datos. | Hasta que el sistema vacía la carpeta temporal de la app |
 
@@ -52,10 +52,10 @@ Tabla con el mismo componente `CookieRow`:
 ## Gestión en el navegador [AÑADE un párrafo al final]
 
 > **En la app:** puedes borrar todos los datos guardados cerrando sesión (Perfil → ⚙ → Cerrar sesión) y, si quieres, borrando los
-> datos de la app desde los ajustes de tu teléfono (Android: Ajustes → Aplicaciones → MyRankee → Almacenamiento → Borrar datos) o
+> datos de la app desde los ajustes de tu teléfono (Android: Ajustes → Aplicaciones → myRankee → Almacenamiento → Borrar datos) o
 > desinstalándola.
 
-## Preferencias en MyRankee [SUSTITUYE]
+## Preferencias en myRankee [SUSTITUYE]
 
 - Texto de las dos tarjetas: «Exportar mis datos» y «Eliminar mi cuenta» **[SIN CAMBIOS]**.
 - Botones: «Configuración» → enlazan a `/settings?tab=peligro` (hoy a `/settings`, que abre Perfil).

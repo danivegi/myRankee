@@ -8,14 +8,14 @@ cuenta y de sus datos. Esta URL es la que se pone en Play Console (Seguridad de 
 - `src/app/eliminar-cuenta/page.js`: página **estática** (sin datos de usuario, sin `localStorage`), mismo diseño que
   `/privacy` (Navbar, etiqueta "Legal", título en Anton, índice lateral, `Section`/`P`/`Li`, cajas). Funciona con la sesión
   cerrada: `proxy.js` solo actúa sobre `/api/*`.
-- `metadata`: título «Eliminar tu cuenta», descripción «Cómo eliminar tu cuenta de MyRankee y tus datos, desde la app o desde la web.»
+- `metadata`: título «Eliminar tu cuenta», descripción «Cómo eliminar tu cuenta de myRankee y tus datos, desde la app o desde la web.»
 - `sitemap.js` hoy no incluye `/privacy` ni `/terms`; propongo añadir las cuatro páginas legales para que Google las indexe.
 - Enlaces:
-  - **Footer**, columna "Legal": nuevo enlace «Eliminar cuenta» → `/eliminar-cuenta` (después de «Política de cookies»), y en
+  - **Footer**, columna "Legal": nuevo enlace «Eliminar cuenta» → `/eliminar-cuenta` (después de «Política de Cookies»), y en
     la barra inferior junto a «Privacidad · Términos · Cookies».
-  - **Política de privacidad**: secciones "Retención de datos" y "Cómo ejercer tus derechos" (ya incluido en `02-…`).
+  - **Política de Privacidad**: secciones "Retención de datos" y "Cómo ejercer tus derechos" (ya incluido en `02-…`).
   - **Términos**: secciones "La app móvil" y "Suspensión y eliminación de cuentas" (ya incluido en `03-…`).
-  - **Cookies**: "Preferencias en MyRankee" (ya incluido en `04-…`).
+  - **Cookies**: "Preferencias en myRankee" (ya incluido en `04-…`).
   - Opcional en la app (más adelante, requiere cambiar código): una fila en Ajustes → Información.
 
 ---
@@ -30,7 +30,7 @@ cuenta y de sus datos. Esta URL es la que se pone en Play Console (Seguridad de 
 
 ### Introducción
 
-> Puedes eliminar tu cuenta de MyRankee y todos tus datos en cualquier momento, desde la app para Android e iOS o desde la web.
+> Puedes eliminar tu cuenta de myRankee y todos tus datos en cualquier momento, desde la app para Android e iOS o desde la web.
 > La eliminación es **inmediata y definitiva**: no se puede deshacer y no podremos recuperar tu cuenta ni tu contenido.
 
 Caja de aviso (estilo ámbar o morado):
@@ -50,7 +50,7 @@ Caja de aviso (estilo ámbar o morado):
 
 Lista numerada:
 
-1. Abre la app de MyRankee e inicia sesión.
+1. Abre la app de myRankee e inicia sesión.
 2. Ve a la pestaña **Perfil** y toca el icono **⚙** (arriba).
 3. Elige **Ajustes** y después **Zona de peligro**.
 4. Toca **Eliminar cuenta**.
@@ -97,7 +97,7 @@ Lista numerada:
   periódicamente. Tus datos desaparecen de ellas en ese plazo y solo se usarían para recuperar el servicio tras un fallo grave.
 - **Copias temporales:** algunas páginas públicas (por ejemplo, tu perfil) pueden seguir mostrándose unos minutos en la caché del
   sitio hasta que se actualizan.
-- **Lo que compartiste fuera de MyRankee:** las imágenes, enlaces o textos que compartiste en otras aplicaciones o redes sociales no
+- **Lo que compartiste fuera de myRankee:** las imágenes, enlaces o textos que compartiste en otras aplicaciones o redes sociales no
   dependen de nosotros y no podemos borrarlos.
 - **Obligaciones legales:** si una autoridad nos lo exige o es necesario para defender reclamaciones (por ejemplo, ante un caso de
   abuso en investigación), podremos conservar los datos imprescindibles durante el tiempo que exija la ley.
@@ -116,7 +116,7 @@ Lista numerada:
 
 Caja de contacto (igual que en `/privacy`):
 
-> **MyRankee — Privacidad**
+> **myRankee — Privacidad**
 > privacidad@myrankee.com
 
 > Más información sobre cómo tratamos tus datos en nuestra [Política de Privacidad](/privacy).

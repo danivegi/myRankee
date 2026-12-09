@@ -444,6 +444,13 @@ function Carousel({ items, renderItem, loading, skeletonCount = 8 }) {
 
 // ── Section ────────────────────────────────────────────────────────────────────
 
+// "Ver todo" of a genre row: the search page with that genre's filter chip on and an empty search
+// box (filter-only browse, ordered by IGDB rating). `genre` must be one of the search page's
+// GENRE_PILLS (same names as the API's GENRE_CONDITIONS), or the page drops it.
+function genreSearchHref(genre) {
+  return `/search?genres=${encodeURIComponent(genre)}`;
+}
+
 function Section({ title, subtitle, viewAllHref, delay, mounted, children }) {
   return (
     <section
@@ -681,7 +688,7 @@ export default function HomeClient({ initialFeatured = null }) {
       {/* ── RPG ───────────────────────────────────────────────────────────────── */}
       <Section
         title="Lo mejor de RPG"
-        viewAllHref="/search?q=RPG"
+        viewAllHref={genreSearchHref('RPG')}
         delay={300}
         mounted={mounted}
       >
@@ -706,7 +713,7 @@ export default function HomeClient({ initialFeatured = null }) {
       {/* ── Acción ────────────────────────────────────────────────────────────── */}
       <Section
         title="Lo mejor de Acción"
-        viewAllHref="/search?q=Accion"
+        viewAllHref={genreSearchHref('Acción')}
         delay={400}
         mounted={mounted}
       >
@@ -731,7 +738,7 @@ export default function HomeClient({ initialFeatured = null }) {
       {/* ── Indie ─────────────────────────────────────────────────────────────── */}
       <Section
         title="Lo mejor de Indie"
-        viewAllHref="/search?q=Indie"
+        viewAllHref={genreSearchHref('Indie')}
         delay={500}
         mounted={mounted}
       >

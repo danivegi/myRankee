@@ -7,7 +7,7 @@ import Navbar from '@/app/components/Navbar';
 
 export const metadata = {
   title: 'Eliminar tu cuenta',
-  description: 'Cómo eliminar tu cuenta de MyRankee y tus datos, desde la app o desde la web.',
+  description: 'Cómo eliminar tu cuenta de myRankee y tus datos, desde la app o desde la web.',
 };
 
 const SECTIONS = [
@@ -92,7 +92,7 @@ export default function DeleteAccountPage() {
 
             <div className="flex flex-col gap-3">
               <P>
-                Puedes eliminar tu cuenta de MyRankee y todos tus datos en cualquier momento, desde la app para Android
+                Puedes eliminar tu cuenta de myRankee y todos tus datos en cualquier momento, desde la app para Android
                 e iOS o desde la web. La eliminación es <W>inmediata y definitiva</W>: no se puede deshacer y no
                 podremos recuperar tu cuenta ni tu contenido.
               </P>
@@ -123,7 +123,7 @@ export default function DeleteAccountPage() {
             <Section id="app" title="Desde la app (Android e iOS)">
               <Steps
                 items={[
-                  'Abre la app de MyRankee e inicia sesión.',
+                  'Abre la app de myRankee e inicia sesión.',
                   <>Ve a la pestaña <W>Perfil</W> y toca el icono <W>⚙</W> (arriba).</>,
                   <>Elige <W>Ajustes</W> y después <W>Zona de peligro</W>.</>,
                   <>Toca <W>Eliminar cuenta</W>.</>,
@@ -196,7 +196,7 @@ export default function DeleteAccountPage() {
                   (como máximo, una hora) en las cachés de nuestros servidores hasta que se actualizan.
                 </Li>
                 <Li>
-                  <W>Lo que compartiste fuera de MyRankee:</W> las imágenes, enlaces o textos que compartiste en otras
+                  <W>Lo que compartiste fuera de myRankee:</W> las imágenes, enlaces o textos que compartiste en otras
                   aplicaciones o redes sociales no dependen de nosotros y no podemos borrarlos.
                 </Li>
                 <Li>
@@ -224,7 +224,7 @@ export default function DeleteAccountPage() {
                 <Li>Respondemos en un plazo máximo de 30 días.</Li>
               </ul>
               <div className="p-4 rounded-xl border border-[#1A1A1A] bg-[#111111]">
-                <p className="text-white text-sm font-semibold">MyRankee — Privacidad</p>
+                <p className="text-white text-sm font-semibold">myRankee — Privacidad</p>
                 <p className="text-[#71717A] text-sm mt-1">privacidad@myrankee.com</p>
               </div>
               <P>

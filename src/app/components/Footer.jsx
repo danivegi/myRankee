@@ -22,9 +22,9 @@ const COLUMNS = [
   {
     heading: 'Legal',
     links: [
-      { label: 'Política de privacidad', href: '/privacy' },
-      { label: 'Términos de servicio', href: '/terms' },
-      { label: 'Política de cookies', href: '/cookies' },
+      { label: 'Política de Privacidad', href: '/privacy' },
+      { label: 'Términos de Servicio', href: '/terms' },
+      { label: 'Política de Cookies', href: '/cookies' },
       { label: 'Eliminar cuenta', href: '/eliminar-cuenta' },
     ],
   },

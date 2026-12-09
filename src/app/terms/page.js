@@ -5,7 +5,7 @@ import Navbar from '@/app/components/Navbar';
 
 export const metadata = {
   title: 'Términos de Servicio',
-  description: 'Términos y condiciones de uso de MyRankee.',
+  description: 'Términos de Servicio de myRankee.',
 };
 
 const SECTIONS = [
@@ -78,8 +78,8 @@ export default function TermsPage() {
 
             <Section id="aceptacion" title="Aceptación de los términos">
               <P>
-                Al acceder o usar MyRankee, ya sea desde el sitio web myrankee.com o desde las aplicaciones de
-                MyRankee para Android e iOS (en adelante, «la app»), aceptas estos Términos de Servicio en su
+                Al acceder o usar myRankee, ya sea desde el sitio web myrankee.com o desde las aplicaciones de
+                myRankee para Android e iOS (en adelante, «la app»), aceptas estos Términos de Servicio en su
                 totalidad. Si no estás de acuerdo con alguna parte de estos términos, no podrás acceder al servicio.
               </P>
               <P>
@@ -92,7 +92,7 @@ export default function TermsPage() {
 
             <Section id="descripcion" title="Descripción del servicio">
               <P>
-                MyRankee es una plataforma online que permite a los usuarios descubrir videojuegos, asignar
+                myRankee es una plataforma online que permite a los usuarios descubrir videojuegos, asignar
                 puntuaciones, escribir reseñas, crear listas personalizadas y conectar con otros jugadores.
               </P>
               <P>
@@ -100,7 +100,7 @@ export default function TermsPage() {
                 de pago en el futuro, siempre con aviso previo.
               </P>
               <P>
-                MyRankee está disponible en la web y en la app. Ambas dan acceso al mismo servicio con la misma
+                myRankee está disponible en la web y en la app. Ambas dan acceso al mismo servicio con la misma
                 cuenta: lo que haces en una se refleja en la otra.
               </P>
             </Section>
@@ -109,7 +109,7 @@ export default function TermsPage() {
               <P>
                 <strong className="text-white">Licencia de uso.</strong> Te concedemos una licencia personal, limitada,
                 no exclusiva, intransferible y revocable para descargar, instalar y usar la app en los dispositivos que
-                poseas o controles, únicamente para usar MyRankee conforme a estos términos. No puedes descompilar,
+                poseas o controles, únicamente para usar myRankee conforme a estos términos. No puedes descompilar,
                 modificar, distribuir ni crear obras derivadas de la app, salvo en la medida en que la ley lo permita
                 expresamente.
               </P>
@@ -174,10 +174,10 @@ export default function TermsPage() {
             <Section id="contenido" title="Contenido del usuario">
               <P>
                 <strong className="text-white">Propiedad:</strong> Eres el titular de las reseñas, comentarios
-                y listas que publicas en MyRankee. No te cedemos ningún derecho sobre ellos.
+                y listas que publicas en myRankee. No te cedemos ningún derecho sobre ellos.
               </P>
               <P>
-                <strong className="text-white">Licencia de uso:</strong> Al publicar contenido en MyRankee,
+                <strong className="text-white">Licencia de uso:</strong> Al publicar contenido en myRankee,
                 nos otorgas una licencia no exclusiva, mundial, libre de regalías y sublicenciable para
                 mostrar, distribuir y reproducir dicho contenido dentro de la plataforma, incluyendo en
                 vistas de otros usuarios y en resultados de búsqueda.
@@ -192,8 +192,8 @@ export default function TermsPage() {
               </P>
               <P>
                 <strong className="text-white">Imágenes para compartir:</strong> puedes generar imágenes y textos con
-                tus puntuaciones y reseñas para compartirlos fuera de MyRankee. Lo que compartes así sale de la
-                plataforma: no podemos retirarlo de otros servicios aunque después lo borres en MyRankee.
+                tus puntuaciones y reseñas para compartirlos fuera de myRankee. Lo que compartes así sale de la
+                plataforma: no podemos retirarlo de otros servicios aunque después lo borres en myRankee.
               </P>
               <P>
                 <strong className="text-white">Reportes y bloqueos:</strong> desde la web y desde la app puedes
@@ -212,7 +212,7 @@ export default function TermsPage() {
                 <Li>Suplante la identidad de otra persona o entidad.</Li>
                 <Li>Promueva discriminación por raza, género, orientación sexual, religión o nacionalidad.</Li>
                 <Li>Contenga malware, virus o código diseñado para dañar sistemas informáticos.</Li>
-                <Li>Trate de hackear, hacer scraping masivo o sobrecargar los servidores de MyRankee.</Li>
+                <Li>Trate de hackear, hacer scraping masivo o sobrecargar los servidores de myRankee.</Li>
                 <Li>Publique datos personales de terceros sin su consentimiento.</Li>
               </ul>
               <P>
@@ -221,23 +221,23 @@ export default function TermsPage() {
               </P>
             </Section>
 
-            <Section id="propiedad" title="Propiedad intelectual de MyRankee">
+            <Section id="propiedad" title="Propiedad intelectual de myRankee">
               <P>
-                El diseño, código fuente, logotipos, marcas, gráficos y demás elementos de MyRankee son propiedad exclusiva de Daniel Vega Alcázar (titular de la plataforma MyRankee) o de sus licenciatarios, y están protegidos por la legislación de propiedad intelectual.
+                El diseño, código fuente, logotipos, marcas, gráficos y demás elementos de myRankee son propiedad exclusiva de Daniel Vega Alcázar (titular de la plataforma myRankee) o de sus licenciatarios, y están protegidos por la legislación de propiedad intelectual.
               </P>
               <P>
                 Los datos de videojuegos (portadas, descripciones, metadatos) son proporcionados por
                 IGDB (Twitch Interactive, Inc.) bajo sus propios términos de uso.
               </P>
               <P>
-                No puedes copiar, modificar, distribuir ni usar el contenido propiedad de MyRankee sin
+                No puedes copiar, modificar, distribuir ni usar el contenido propiedad de myRankee sin
                 autorización escrita previa.
               </P>
             </Section>
 
             <Section id="responsabilidad" title="Limitación de responsabilidad">
               <P>
-                MyRankee se ofrece <strong className="text-white">&quot;tal cual&quot;</strong> y{' '}
+                myRankee se ofrece <strong className="text-white">&quot;tal cual&quot;</strong> y{' '}
                 <strong className="text-white">&quot;según disponibilidad&quot;</strong>. No garantizamos que el
                 servicio sea ininterrumpido, seguro o libre de errores.
               </P>
@@ -281,7 +281,7 @@ export default function TermsPage() {
                 mediante un aviso en la web o en la app.
               </P>
               <P>
-                El uso continuado de MyRankee tras la publicación de cambios constituye la aceptación
+                El uso continuado de myRankee tras la publicación de cambios constituye la aceptación
                 de los nuevos términos.
               </P>
             </Section>

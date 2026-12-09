@@ -12,7 +12,7 @@ export async function GET(request) {
   const token = searchParams.get('token');
 
   if (!token) {
-    return Response.json({ error: 'Token requerido' }, { status: 400 });
+    return Response.json({ error: 'El token es obligatorio' }, { status: 400 });
   }
 
   const result = await pool.query(

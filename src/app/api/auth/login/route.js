@@ -139,7 +139,7 @@ export async function POST(request) {
     return Response.json(
       {
         error: 'Tu cuenta ha sido suspendida.',
-        suspended_reason: user.suspended_reason ?? 'Violación de los términos de servicio.',
+        suspended_reason: user.suspended_reason ?? 'Violación de los Términos de Servicio.',
       },
       { status: 403 }
     );

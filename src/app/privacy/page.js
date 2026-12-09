@@ -5,7 +5,7 @@ import Navbar from '@/app/components/Navbar';
 
 export const metadata = {
   title: 'Política de Privacidad',
-  description: 'Política de privacidad de MyRankee. Cómo recogemos, usamos y protegemos tus datos personales.',
+  description: 'Política de Privacidad de myRankee. Cómo recogemos, usamos y protegemos tus datos personales.',
 };
 
 const SECTIONS = [
@@ -80,16 +80,16 @@ export default function PrivacyPage() {
 
             <Section id="quien-somos" title="¿Quiénes somos?">
               <P>
-                MyRankee es una comunidad online de videojuegos que permite a los usuarios puntuar, reseñar
+                myRankee es una comunidad online de videojuegos que permite a los usuarios puntuar, reseñar
                 y compartir su experiencia con juegos. Puedes usarla desde el sitio web{' '}
                 <strong className="text-white">myrankee.com</strong> y desde las{' '}
-                <strong className="text-white">aplicaciones de MyRankee para Android e iOS</strong> (en adelante,
+                <strong className="text-white">aplicaciones de myRankee para Android e iOS</strong> (en adelante,
                 «la app»). La web y la app son el mismo servicio: usan la misma cuenta y los mismos datos, y esta
                 política se aplica a ambas. Somos el responsable del tratamiento de los datos personales que
                 recopilamos a través de la plataforma.
               </P>
               <P>
-                <strong className="text-white">Responsable del tratamiento:</strong> Daniel Vega Alcázar, responsable de la plataforma MyRankee.<br />
+                <strong className="text-white">Responsable del tratamiento:</strong> Daniel Vega Alcázar, responsable de la plataforma myRankee.<br />
                 <strong className="text-white">Correo de contacto:</strong> privacidad@myrankee.com<br />
                 <strong className="text-white">Ámbito de aplicación:</strong> Unión Europea y resto del mundo.
               </P>
@@ -289,7 +289,7 @@ export default function PrivacyPage() {
                 <strong className="text-white">Datos de videojuegos:</strong> consultamos la API de IGDB (Twitch Interactive, Inc.) para obtener información de videojuegos (portadas, sinopsis, géneros, plataformas). No enviamos datos personales de usuario a IGDB. Ten en cuenta que las portadas y capturas se cargan directamente desde los servidores de imágenes de IGDB, por lo que tu navegador o la app, como con cualquier servidor web, les comunica tu dirección IP y datos técnicos de la conexión. Las sinopsis se traducen al español mediante el servicio de DeepL, al que únicamente se envía el texto de la sinopsis del videojuego, nunca datos personales de los usuarios.
               </P>
               <P>
-                <strong className="text-white">Contenido que compartes tú:</strong> cuando usas «Compartir» (imagen, enlace o texto de una reseña, enlace de una lista, etc.), lo envías a la aplicación o persona que elijas. A partir de ese momento ese contenido queda fuera de MyRankee y se rige por las condiciones de esa aplicación.
+                <strong className="text-white">Contenido que compartes tú:</strong> cuando usas «Compartir» (imagen, enlace o texto de una reseña, enlace de una lista, etc.), lo envías a la aplicación o persona que elijas. A partir de ese momento ese contenido queda fuera de myRankee y se rige por las condiciones de esa aplicación.
               </P>
 
               <div className="flex flex-col gap-2 mt-1">
@@ -398,26 +398,26 @@ export default function PrivacyPage() {
 
             <Section id="edad" title="Edad mínima">
               <P>
-                Para registrarte y crear una cuenta en MyRankee, desde la web o desde la app, debes tener al menos 14 años, de acuerdo con la legislación española en materia de protección de datos. Durante el registro deberás confirmar que cumples este requisito de edad. Si tienes menos de 18 años, debes contar con el consentimiento de tu madre, padre o tutor legal.
+                Para registrarte y crear una cuenta en myRankee, desde la web o desde la app, debes tener al menos 14 años, de acuerdo con la legislación española en materia de protección de datos. Durante el registro deberás confirmar que cumples este requisito de edad. Si tienes menos de 18 años, debes contar con el consentimiento de tu madre, padre o tutor legal.
               </P>
               <P>
                 Si tienes conocimiento de que un menor de 14 años nos ha facilitado datos personales, te rogamos que nos lo comuniques en privacidad@myrankee.com para proceder a su eliminación.
               </P>
             </Section>
 
-            <Section id="cambios" title="Cambios en esta política de privacidad">
+            <Section id="cambios" title="Cambios en esta Política de Privacidad">
               <P>
-                Podemos actualizar esta política de privacidad ocasionalmente para reflejar cambios en el servicio o en la legislación aplicable. Cuando realicemos cambios significativos, te lo notificaremos por los medios apropiados (por ejemplo, mediante un aviso en la web o en la app) antes de que entren en vigor. La fecha de &lsquo;Última actualización&rsquo; al inicio de esta página indica cuándo se revisó por última vez.
+                Podemos actualizar esta Política de Privacidad ocasionalmente para reflejar cambios en el servicio o en la legislación aplicable. Cuando realicemos cambios significativos, te lo notificaremos por los medios apropiados (por ejemplo, mediante un aviso en la web o en la app) antes de que entren en vigor. La fecha de &lsquo;Última actualización&rsquo; al inicio de esta página indica cuándo se revisó por última vez.
               </P>
             </Section>
 
             <Section id="contacto" title="Contacto">
               <P>
-                Para cualquier consulta sobre esta política de privacidad o el tratamiento de tus datos
+                Para cualquier consulta sobre esta Política de Privacidad o el tratamiento de tus datos
                 personales, puedes contactarnos en:
               </P>
               <div className="p-4 rounded-xl border border-[#1A1A1A] bg-[#111111]">
-                <p className="text-white text-sm font-semibold">MyRankee — Privacidad</p>
+                <p className="text-white text-sm font-semibold">myRankee — Privacidad</p>
                 <p className="text-[#71717A] text-sm mt-1">privacidad@myrankee.com</p>
               </div>
               <P>

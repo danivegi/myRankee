@@ -24,7 +24,7 @@ const TABS = [
   { id: 'cuenta',         label: 'Cuenta',         icon: <><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></> },
   { id: 'notificaciones', label: 'Notificaciones', icon: <><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></> },
   { id: 'bloqueados',     label: 'Bloqueados',     icon: <><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></> },
-  { id: 'peligro',        label: 'Zona peligro',   icon: <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></> },
+  { id: 'peligro',        label: 'Zona de peligro', icon: <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></> },
 ];
 
 // ── Canvas resize util ─────────────────────────────────────────────────────────
@@ -1363,7 +1363,7 @@ function SettingsContent() {
                   <button
                     key={id}
                     onClick={() => setTab(id)}
-                    className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors cursor-pointer flex-shrink-0 lg:w-full ${
+                    className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap lg:whitespace-normal lg:text-left transition-colors cursor-pointer flex-shrink-0 lg:w-full ${
                       active
                         ? isDanger
                           ? 'bg-red-900/30 text-red-400'

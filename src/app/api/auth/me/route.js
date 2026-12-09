@@ -21,7 +21,7 @@ export async function GET(request) {
       {
         error: 'Tu cuenta ha sido suspendida.',
         suspended: true,
-        suspended_reason: session.user.suspended_reason ?? 'Violación de los términos de servicio.',
+        suspended_reason: session.user.suspended_reason ?? 'Violación de los Términos de Servicio.',
       },
       { status: 403 }
     );

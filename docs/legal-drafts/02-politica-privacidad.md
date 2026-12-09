@@ -12,8 +12,8 @@
 Antes: "MyRankee es una comunidad online de videojuegos que permite a los usuarios puntuar, reseñar y compartir su experiencia
 con juegos. Somos el responsable del tratamiento de los datos personales que recopilamos a través de esta plataforma."
 
-> MyRankee es una comunidad online de videojuegos que permite a los usuarios puntuar, reseñar y compartir su experiencia con
-> juegos. Puedes usarla desde el sitio web **myrankee.com** y desde las **aplicaciones de MyRankee para Android e iOS** (en
+> myRankee es una comunidad online de videojuegos que permite a los usuarios puntuar, reseñar y compartir su experiencia con
+> juegos. Puedes usarla desde el sitio web **myrankee.com** y desde las **aplicaciones de myRankee para Android e iOS** (en
 > adelante, «la app»). La web y la app son el mismo servicio: usan la misma cuenta y los mismos datos, y esta política se
 > aplica a ambas. Somos el responsable del tratamiento de los datos personales que recopilamos a través de la plataforma.
 
@@ -161,7 +161,7 @@ Párrafo "Datos de videojuegos" **[SUSTITUYE]**:
 **[NUEVO]** párrafo a continuación:
 
 > **Contenido que compartes tú:** cuando usas «Compartir» (imagen, enlace o texto de una reseña, enlace de una lista, etc.), lo
-> envías a la aplicación o persona que elijas. A partir de ese momento ese contenido queda fuera de MyRankee y se rige por las
+> envías a la aplicación o persona que elijas. A partir de ese momento ese contenido queda fuera de myRankee y se rige por las
 > condiciones de esa aplicación.
 
 ### Transferencias internacionales de datos
@@ -226,14 +226,14 @@ Hoy hay tres textos distintos:
 Como el tratamiento se basa en la ejecución del contrato (no en el consentimiento del art. 8 RGPD), el umbral español de 14 años es
 defendible. En Google Play eliges "Público objetivo: 13–15, 16–17 y 18+" (ver `06-google-play.md`).
 
-> Para registrarte y crear una cuenta en MyRankee, desde la web o desde la app, debes tener al menos 14 años. Durante el registro
-> deberás confirmar que cumples este requisito de edad. Si tienes menos de 18 años, te recomendamos usar MyRankee con conocimiento
+> Para registrarte y crear una cuenta en myRankee, desde la web o desde la app, debes tener al menos 14 años. Durante el registro
+> deberás confirmar que cumples este requisito de edad. Si tienes menos de 18 años, te recomendamos usar myRankee con conocimiento
 > de tu madre, padre o tutor legal.
 
 **Opción B: 14 en España / 16 en el resto, como dicen hoy los Términos.** Hay que cambiar las dos casillas del registro (web y app),
 porque hoy no lo piden.
 
-> Para registrarte y crear una cuenta en MyRankee, desde la web o desde la app, debes tener al menos 14 años si resides en España,
+> Para registrarte y crear una cuenta en myRankee, desde la web o desde la app, debes tener al menos 14 años si resides en España,
 > o 16 años si resides en otro país (salvo que su legislación fije una edad inferior). Durante el registro deberás confirmar que
 > cumples este requisito de edad.
 
@@ -242,7 +242,7 @@ opción B.
 
 ---
 
-## Cambios en esta política de privacidad [SUSTITUYE "mediante un aviso en la plataforma"]
+## Cambios en esta Política de Privacidad [SUSTITUYE "mediante un aviso en la plataforma"]
 
 > …te lo notificaremos por los medios apropiados (por ejemplo, mediante un aviso en la web o en la app) antes de que entren en vigor…
 

@@ -5,11 +5,11 @@ z.config(z.locales.es());
 
 // Reusable field primitives
 const nombre = z.string().trim()
-  .min(1,  'El nombre es requerido')
+  .min(1,  'El nombre es obligatorio')
   .max(50, 'El nombre no puede superar los 50 caracteres');
 
 const apellido = z.string().trim()
-  .min(1,  'El apellido es requerido')
+  .min(1,  'El apellido es obligatorio')
   .max(50, 'El apellido no puede superar los 50 caracteres');
 
 const username = z.string().trim()
@@ -79,7 +79,7 @@ export const emailSchema = z.object({
 });
 
 export const passwordResetSchema = z.object({
-  token:    z.string().min(1, 'Token requerido'),
+  token:    z.string().min(1, 'El token es obligatorio'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
 });
 

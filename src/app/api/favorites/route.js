@@ -7,7 +7,7 @@ export async function POST(request) {
   const userId = session.user.id;
 
   const { igdb_game_id } = await request.json();
-  if (!igdb_game_id) return Response.json({ error: 'igdb_game_id requerido' }, { status: 400 });
+  if (!igdb_game_id) return Response.json({ error: 'igdb_game_id es obligatorio' }, { status: 400 });
 
   await pool.query(
     `INSERT INTO favorite_games (user_id, igdb_game_id)

@@ -8,7 +8,7 @@ export async function PUT(request) {
 
   const { igdb_game_id, position } = await request.json();
   if (!igdb_game_id || !position || position < 1 || position > 5)
-    return Response.json({ error: 'igdb_game_id y position (1–5) requeridos' }, { status: 400 });
+    return Response.json({ error: 'igdb_game_id y position (1–5) son obligatorios' }, { status: 400 });
 
   await pool.query(
     `INSERT INTO favorite_games_top (user_id, igdb_game_id, position)

@@ -21,7 +21,7 @@ export const RENEW_AFTER_SECONDS = 7 * 24 * 60 * 60;
 
 export const SESSION_EXPIRED = 'Sesión caducada. Vuelve a iniciar sesión.';
 const SUSPENDED = 'Tu cuenta ha sido suspendida.';
-const DEFAULT_SUSPENDED_REASON = 'Violación de los términos de servicio.';
+const DEFAULT_SUSPENDED_REASON = 'Violación de los Términos de Servicio.';
 
 function secret() {
   const value = process.env.JWT_SECRET;

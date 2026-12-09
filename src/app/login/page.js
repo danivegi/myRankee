@@ -36,7 +36,7 @@ export default function LoginPage() {
   const [captchaToken,      setCaptchaToken]      = useState('');
   const [suspended,         setSuspended]         = useState(() =>
     searchParams.get('suspended') === 'true'
-      ? searchParams.get('reason') || 'Violación de los términos de servicio.'
+      ? searchParams.get('reason') || 'Violación de los Términos de Servicio.'
       : ''
   );
   const captchaRef = useRef(null);

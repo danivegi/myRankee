@@ -672,7 +672,7 @@ export default function ShareModal({
                   {copied === 'text' ? '¡Texto copiado!' : 'Copiar texto'}
                 </button>
                 <div className="border-t border-[#1A1A1A] pt-4 flex flex-col gap-2">
-                  <p className="text-[#71717A] text-xs">Compartir directo en</p>
+                  <p className="text-[#71717A] text-xs">Compartir directamente en</p>
                   <div className="grid grid-cols-2 gap-2">
                     {socialBtns.map(({ key, label, Icon, handler }) => (
                       <SocialBtn key={key} onClick={handler} icon={<Icon size={18} />} label={label} />

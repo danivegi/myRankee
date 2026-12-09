@@ -5,7 +5,7 @@ import Navbar from '@/app/components/Navbar';
 
 export const metadata = {
   title: 'Política de Cookies',
-  description: 'Cómo usa MyRankee las cookies y tecnologías similares.',
+  description: 'Cómo usa myRankee las cookies y tecnologías similares.',
 };
 
 const SECTIONS = [
@@ -13,7 +13,7 @@ const SECTIONS = [
   { id: 'tipos',        label: 'Almacenamiento local' },
   { id: 'app',          label: 'En la app móvil' },
   { id: 'gestion',      label: 'Gestión en el navegador' },
-  { id: 'preferencias', label: 'Preferencias en MyRankee' },
+  { id: 'preferencias', label: 'Preferencias en myRankee' },
 ];
 
 function Section({ id, title, children }) {
@@ -89,10 +89,10 @@ export default function CookiesPage() {
                 tu sesión iniciada o tus preferencias.
               </P>
               <P>
-                En la práctica, MyRankee utiliza exclusivamente <strong className="text-white">localStorage</strong> — almacenamiento local del navegador que funciona de forma similar a las cookies pero que no se envía automáticamente al servidor. <strong className="text-white">No instalamos ninguna cookie HTTP</strong> en tu dispositivo. Esta política emplea el término &quot;cookies&quot; en el sentido amplio habitual en este tipo de documentos, para referirnos también a este almacenamiento local equivalente.
+                En la práctica, myRankee utiliza exclusivamente <strong className="text-white">localStorage</strong> — almacenamiento local del navegador que funciona de forma similar a las cookies pero que no se envía automáticamente al servidor. <strong className="text-white">No instalamos ninguna cookie HTTP</strong> en tu dispositivo. Esta política emplea el término &quot;cookies&quot; en el sentido amplio habitual en este tipo de documentos, para referirnos también a este almacenamiento local equivalente.
               </P>
               <P>
-                En la app de MyRankee para Android e iOS no se usan cookies. La app guarda en tu dispositivo solo la
+                En la app de myRankee para Android e iOS no se usan cookies. La app guarda en tu dispositivo solo la
                 información técnica necesaria para funcionar, que te explicamos en la sección «En la app móvil».
               </P>
             </Section>
@@ -104,7 +104,7 @@ export default function CookiesPage() {
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
                 <p className="text-[#9CA3AF] text-sm leading-relaxed">
-                  MyRankee <strong className="text-white">solo usa almacenamiento local esencial</strong> (localStorage) para el funcionamiento básico del servicio. No usamos cookies de seguimiento ni de publicidad. Para análisis de uso empleamos Vercel Web Analytics, una herramienta que <strong className="text-white">no usa cookies</strong> ni rastrea usuarios individualmente.
+                  myRankee <strong className="text-white">solo usa almacenamiento local esencial</strong> (localStorage) para el funcionamiento básico del servicio. No usamos cookies de seguimiento ni de publicidad. Para análisis de uso empleamos Vercel Web Analytics, una herramienta que <strong className="text-white">no usa cookies</strong> ni rastrea usuarios individualmente.
                 </p>
               </div>
 
@@ -127,7 +127,7 @@ export default function CookiesPage() {
                       name="token"
                       type="Esencial"
                       purpose="Token JWT de autenticación. Mantiene tu sesión iniciada."
-                      duration="Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas MyRankee)"
+                      duration="Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas myRankee)"
                       required
                     />
                     <CookieRow
@@ -186,7 +186,7 @@ export default function CookiesPage() {
                       name="Token de sesión"
                       type="Esencial"
                       purpose="Mantiene tu sesión iniciada. Se guarda cifrado en el almacenamiento seguro del sistema (Llavero en iOS, Keystore en Android)."
-                      duration="Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas MyRankee)"
+                      duration="Hasta cerrar sesión o expiración (30 días sin uso; se renueva mientras usas myRankee)"
                       required
                     />
                     <CookieRow
@@ -240,19 +240,19 @@ export default function CookiesPage() {
                 ))}
               </div>
               <P>
-                Ten en cuenta que borrar el almacenamiento local del sitio (localStorage) eliminará también tu sesión en MyRankee, por lo que tendrás que iniciar sesión de nuevo.
+                Ten en cuenta que borrar el almacenamiento local del sitio (localStorage) eliminará también tu sesión en myRankee, por lo que tendrás que iniciar sesión de nuevo.
               </P>
               <P>
                 <strong className="text-white">En la app:</strong> puedes borrar todos los datos guardados cerrando
                 sesión (Perfil → ⚙ → Cerrar sesión) y, si quieres, borrando los datos de la app desde los ajustes de tu
-                teléfono (en Android: Ajustes → Aplicaciones → MyRankee → Almacenamiento → Borrar datos) o
+                teléfono (en Android: Ajustes → Aplicaciones → myRankee → Almacenamiento → Borrar datos) o
                 desinstalándola.
               </P>
             </Section>
 
-            <Section id="preferencias" title="Preferencias en MyRankee">
+            <Section id="preferencias" title="Preferencias en myRankee">
               <P>
-                Puedes gestionar tus preferencias directamente desde MyRankee:
+                Puedes gestionar tus preferencias directamente desde myRankee:
               </P>
               <div className="flex flex-col gap-3">
                 <div className="p-4 rounded-xl border border-[#1A1A1A] bg-[#111111] flex items-center justify-between gap-4">

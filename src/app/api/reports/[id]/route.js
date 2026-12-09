@@ -92,7 +92,7 @@ export async function PUT(request, { params }) {
     contentAuthorId = await getContentAuthor(report.target_type, report.target_id);
     if (contentAuthorId) {
       await pool.query(
-        `UPDATE users SET is_suspended = true, suspended_reason = 'Violación de los términos de servicio' WHERE id = $1`,
+        `UPDATE users SET is_suspended = true, suspended_reason = 'Violación de los Términos de Servicio' WHERE id = $1`,
         [contentAuthorId]
       );
     }
@@ -104,7 +104,7 @@ export async function PUT(request, { params }) {
     const authorMsgMap = {
       warn: `Has recibido un aviso por ${text.your}. Motivo: ${reasonEs}. Ten cuidado con futuras infracciones.`,
       delete_content: `${text.your.charAt(0).toUpperCase()}${text.your.slice(1)} ha sido ${text.deleted} por incumplir las normas de la comunidad. Motivo: ${reasonEs}.`,
-      suspend_user: `Tu cuenta ha sido suspendida por violar los términos de servicio. Contacta con soporte si crees que es un error.`,
+      suspend_user: `Tu cuenta ha sido suspendida por violar los Términos de Servicio. Contacta con soporte si crees que es un error.`,
     };
     const authorMsg = authorMsgMap[action];
     const authorType = action === 'suspend_user' ? 'suspended'

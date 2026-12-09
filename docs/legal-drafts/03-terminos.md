@@ -11,7 +11,7 @@
 
 ## Aceptación de los términos [SUSTITUYE el primer párrafo]
 
-> Al acceder o usar MyRankee, ya sea desde el sitio web myrankee.com o desde las aplicaciones de MyRankee para Android e iOS
+> Al acceder o usar myRankee, ya sea desde el sitio web myrankee.com o desde las aplicaciones de myRankee para Android e iOS
 > (en adelante, «la app»), aceptas estos Términos de Servicio en su totalidad. Si no estás de acuerdo con alguna parte de estos
 > términos, no podrás acceder al servicio.
 
@@ -19,7 +19,7 @@ Segundo párrafo **[SIN CAMBIOS]**.
 
 ## Descripción del servicio [AÑADE un párrafo al final]
 
-> MyRankee está disponible en la web y en la app. Ambas dan acceso al mismo servicio con la misma cuenta: lo que haces en una se
+> myRankee está disponible en la web y en la app. Ambas dan acceso al mismo servicio con la misma cuenta: lo que haces en una se
 > refleja en la otra.
 
 ---
@@ -27,7 +27,7 @@ Segundo párrafo **[SIN CAMBIOS]**.
 ## La app móvil [NUEVA SECCIÓN, `id="app"`]
 
 > **Licencia de uso.** Te concedemos una licencia personal, limitada, no exclusiva, intransferible y revocable para descargar,
-> instalar y usar la app en los dispositivos que poseas o controles, únicamente para usar MyRankee conforme a estos términos. No
+> instalar y usar la app en los dispositivos que poseas o controles, únicamente para usar myRankee conforme a estos términos. No
 > puedes descompilar, modificar, distribuir ni crear obras derivadas de la app, salvo en la medida en que la ley lo permita
 > expresamente.
 
@@ -67,8 +67,8 @@ Segundo párrafo **[SIN CAMBIOS]**.
 
 ## Contenido del usuario [AÑADE dos párrafos al final]
 
-> **Imágenes para compartir.** Puedes generar imágenes y textos con tus puntuaciones y reseñas para compartirlos fuera de MyRankee.
-> Lo que compartes así sale de la plataforma: no podemos retirarlo de otros servicios aunque después lo borres en MyRankee.
+> **Imágenes para compartir.** Puedes generar imágenes y textos con tus puntuaciones y reseñas para compartirlos fuera de myRankee.
+> Lo que compartes así sale de la plataforma: no podemos retirarlo de otros servicios aunque después lo borres en myRankee.
 
 > **Reportes y bloqueos.** Desde la web y desde la app puedes reportar reseñas, comentarios, listas y usuarios que incumplan estos
 > términos, y bloquear a otros usuarios. Revisamos los reportes y podemos retirar el contenido o suspender la cuenta responsable,

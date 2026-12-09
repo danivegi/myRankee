@@ -22,7 +22,7 @@ export async function POST(request) {
   // Ids may arrive as numbers or numeric strings: normalize before comparing with user ids.
   const targetId = Number(target_id);
   if (!Number.isInteger(targetId) || targetId <= 0)
-    return Response.json({ error: 'target_id requerido' }, { status: 400 });
+    return Response.json({ error: 'target_id es obligatorio' }, { status: 400 });
   if (!VALID_REASONS.has(reason))      return Response.json({ error: 'reason inválido' }, { status: 400 });
 
   const me = Number(user.id);
