@@ -1,6 +1,31 @@
-import { requireUser } from '@/lib/auth';
+import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
-import { expireTags, TAGS } from '@/lib/cache';
+import { expireTags, NO_CACHE_HEADERS, TAGS } from '@/lib/cache';
+import { blockedIdsFor } from '@/lib/blocks';
+import { checkRateLimit, getIp, LIMITS, rateLimitResponse } from '@/lib/rate-limit';
+import { loadReview, publicReview } from '@/lib/review-detail';
+
+/**
+ * GET /api/reviews/[id] — one review (public; the token only adds `viewer_liked`):
+ * `{id, igdb_game_id, content, created_at, score, likes_count, comments_count, shares_count, viewer_liked,
+ *   user: {username, nombre, apellido, avatar_url}, game: {id, name, cover, year}}`.
+ * 404 when it doesn't exist (or was deleted) and, like the game's review list, when the signed-in viewer blocked
+ * its author. Never shared between users (viewer_liked, blocking): private, no-cache.
+ */
+export async function GET(request, { params }) {
+  const rl = checkRateLimit(`read:${getIp(request)}`, LIMITS.read.limit, LIMITS.read.windowMs);
+  if (!rl.success) return rateLimitResponse(rl.retryAfter);
+
+  const { id } = await params;
+  const viewer = await optionalUser(request);
+  const viewerId = viewer?.id ?? null;
+
+  const [review, hidden] = await Promise.all([loadReview(id, viewerId), blockedIdsFor(viewerId)]);
+  if (!review || hidden.includes(review.user_id)) {
+    return Response.json({ error: 'Reseña no encontrada' }, { status: 404, headers: NO_CACHE_HEADERS });
+  }
+  return Response.json(publicReview(review), { headers: NO_CACHE_HEADERS });
+}
 
 export async function DELETE(request, { params }) {
   const session = await requireUser(request);

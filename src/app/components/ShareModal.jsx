@@ -341,7 +341,11 @@ export default function ShareModal({
   const [imageLoaded,    setImageLoaded]    = useState(!gameCover); // true immediately when no cover
   const cardRef = useRef(null);
 
-  const shareUrl = `https://myrankee.com/game/${gameId}${username ? `?ref=@${username}` : ''}`;
+  // A written review has its own page; a rating without text (or the game itself) links to the game, with
+  // ?ref=@username so the preview names who shared it.
+  const shareUrl = !isGame && reviewId && reviewContent
+    ? `https://myrankee.com/review/${reviewId}`
+    : `https://myrankee.com/game/${gameId}${username ? `?ref=@${username}` : ''}`;
   const shareText = isGame
     ? [
         communityStats?.total_ratings > 0

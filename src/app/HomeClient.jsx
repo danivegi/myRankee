@@ -505,9 +505,16 @@ function ReviewCard({ item }) {
       {item.metadata?.score && (
         <Stars score={parseFloat(item.metadata.score)} size={13} />
       )}
-      <p className="text-[#A1A1AA] text-[13px] leading-relaxed line-clamp-3 flex-1">
-        {item.metadata?.content}
-      </p>
+      {item.review_id ? (
+        // The text opens the review's own page
+        <Link href={`/review/${item.review_id}`} className="text-[#A1A1AA] text-[13px] leading-relaxed line-clamp-3 flex-1 hover:text-white transition-colors">
+          {item.metadata?.content}
+        </Link>
+      ) : (
+        <p className="text-[#A1A1AA] text-[13px] leading-relaxed line-clamp-3 flex-1">
+          {item.metadata?.content}
+        </p>
+      )}
     </div>
   );
 }

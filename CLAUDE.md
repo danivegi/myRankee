@@ -117,6 +117,31 @@
   comment / report / follow → `goToLogin`. The tab lives in `?tab=` (`router.replace`), so `next` brings the visitor
   back to the same tab. Signed-in behaviour (blocked-user filtering) is unchanged: it's server-side, from the token.
 
+## Review page (`/review/[id]`, shared with the mobile app)
+
+- `GET /api/reviews/[id]` (public, optional token; `src/lib/review-detail.js` `loadReview` + `publicReview`):
+  `{id, igdb_game_id, content, created_at, score, likes_count, comments_count, shares_count, viewer_liked, user{username,
+  nombre, apellido, avatar_url}, game{id, name, cover, year}}` (game from IGDB, cached). **404** `{error: 'Reseña no
+  encontrada'}` when missing/deleted, or when its author is someone the viewer blocked (`blockedIdsFor`, same rule as
+  the other review endpoints). `NO_CACHE_HEADERS`: `viewer_liked` is personal. The app's review screen uses it.
+- Page `src/app/review/[id]/page.js` (server, public): renders only public data (`getReview` = React `cache()` of
+  `loadReview`, shared with `generateMetadata`); `ReviewView.jsx` (client) re-fetches with the token for
+  `viewer_liked` / the viewer (a 404 then → "Esta reseña no está disponible."). Game header → `/game/[id]`, author,
+  stars + score, full text, like (visitor → `goToLogin`), comments (`ReviewCommentsSection`), share (`ShareModal`),
+  report. Missing review → `notFound()`.
+- Metadata: title "Reseña de @x sobre <Juego> · myRankee" (`reviewTitle`, `title.absolute`), description = the start
+  of the text (`reviewExcerpt`, 160), canonical, OpenGraph `article`, Twitter `summary_large_image`.
+  `opengraph-image.js` = 1200×630 `next/og` card (cover, title in Anton, stars, quote, @handle; Google Fonts subset
+  with a 3 s timeout). Satori: every multi-child `div` needs `display: flex`; polygon `points` can't contain `M` (use
+  a `<path d>`).
+- Review text links to `/review/[id]` on the game page (`GameInteractions`), profile Reseñas (`ProfileClient`), the
+  feed (`/feed`: cover/title → game, excerpt → review) and the home review cards; covers/titles still open the game.
+- **Share URL** (`ShareModal`): a review with text → `https://myrankee.com/review/<id>`; a rating without text or the
+  game → `/game/<id>?ref=@user` (old `?ref` links keep working). The app's `shareUrlFor` follows the same rule.
+- Notifications (`/api/notifications`): like/comment rows carry `review_id` (the recipient's review of
+  `entity_id`'s game, `LEFT JOIN reviews`, null if gone). The Navbar links them to `/review/<review_id>`, else to the
+  game; the app opens its review screen.
+
 ## Email (Resend)
 
 - Every send is **awaited** and checked: `src/lib/email.js` resolves with Resend's id or throws `EmailSendError`

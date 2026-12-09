@@ -468,6 +468,8 @@ export default function Navbar() {
 
                         const href = n.type === 'follow'
                           ? `/user/${n.from_user?.username}`
+                          : (n.type === 'like' || n.type === 'comment') && n.review_id
+                          ? `/review/${n.review_id}`
                           : n.type === 'like' || n.type === 'comment'
                           ? `/game/${n.entity_id}`
                           : n.type === 'list_follow'

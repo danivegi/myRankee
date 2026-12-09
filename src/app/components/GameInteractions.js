@@ -789,7 +789,10 @@ export default function GameInteractions({ gameId, gameData }) {
                         {parseDbDate(r.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
                     </div>
-                    <p className="text-[#71717A] text-sm leading-[1.5]">{r.content}</p>
+                    {/* The text opens the review's own page */}
+                    <Link href={`/review/${r.id}`} className="text-[#71717A] text-sm leading-[1.5] hover:text-[#A1A1AA] transition-colors">
+                      {r.content}
+                    </Link>
 
                     {/* Action row */}
                     <div className="flex items-center gap-4 pt-1">

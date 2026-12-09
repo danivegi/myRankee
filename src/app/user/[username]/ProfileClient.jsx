@@ -1334,7 +1334,10 @@ function ReviewCard({ review, token, viewerUsername, reviewAuthorUsername }) {
               </>
             )}
           </div>
-          <p className="text-[#71717A] text-sm leading-relaxed line-clamp-4">{review.content}</p>
+          {/* The text opens the review's own page; cover and title open the game */}
+          <Link href={`/review/${review.id}`} className="text-[#71717A] text-sm leading-relaxed line-clamp-4 hover:text-[#A1A1AA] transition-colors">
+            {review.content}
+          </Link>
 
           {/* Action row */}
           <div className="flex items-center gap-4 pt-1">

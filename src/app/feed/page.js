@@ -159,25 +159,32 @@ function FeedCard({ item, token, currentUser }) {
         <span className="ml-auto text-[#71717A] text-xs flex-shrink-0 font-mono">{item.time_ago}</span>
       </div>
 
-      <Link href={`/game/${item.game.id}`} className="flex gap-4 bg-[#111111] rounded-xl p-4 border border-[#1A1A1A] hover:border-[#3F3F46] transition-colors">
-        <div className="relative w-16 h-[86px] rounded-lg overflow-hidden flex-shrink-0 bg-[#1A1A1A]">
+      {/* Cover and title open the game; the review's text opens the review's own page. */}
+      <div className="flex gap-4 bg-[#111111] rounded-xl p-4 border border-[#1A1A1A] hover:border-[#3F3F46] transition-colors">
+        <Link href={`/game/${item.game.id}`} className="relative w-16 h-[86px] rounded-lg overflow-hidden flex-shrink-0 bg-[#1A1A1A]" aria-label={item.game.name}>
           {item.game.cover && (
             <IgdbImage src={item.game.cover} alt={item.game.name} fill sizes="64px" className="object-cover" />
           )}
-        </div>
+        </Link>
         <div className="flex flex-col gap-2 justify-center min-w-0">
-          <span className="text-white text-sm font-semibold leading-tight">{item.game.name}</span>
+          <Link href={`/game/${item.game.id}`} className="text-white text-sm font-semibold leading-tight hover:text-[#A855F7] transition-colors">
+            {item.game.name}
+          </Link>
           {score  != null && <StarRating value={score} size={13} />}
           {status && (
             <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#1A1A1A] text-[#A855F7] w-fit border border-[#A855F7]/30">
               {BACKLOG_LABEL[status] ?? status}
             </span>
           )}
-          {text && (
+          {text && (item.review_id ? (
+            <Link href={`/review/${item.review_id}`} className="text-[#71717A] text-xs italic leading-relaxed line-clamp-2 hover:text-[#A1A1AA] transition-colors">
+              &ldquo;{text}&rdquo;
+            </Link>
+          ) : (
             <p className="text-[#71717A] text-xs italic leading-relaxed line-clamp-2">&ldquo;{text}&rdquo;</p>
-          )}
+          ))}
         </div>
-      </Link>
+      </div>
 
       <div className="flex items-center gap-4">
         <button
