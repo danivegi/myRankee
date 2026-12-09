@@ -67,6 +67,10 @@
   user for an avatar send `apellido` too (comments, `latest_comments` included); the feed's `initials` field uses it.
 - `src/lib/security-log.js` (`logSecurityEvent`), `src/lib/notifications.js` (create/delete notifications, default
   preferences). `/user/edit` is a redirect to Ajustes → Perfil (`next.config.mjs`).
+- Search page year filter (`search/page.js` `YearRangeSlider`): the rc-slider plus two editable boxes ("Año desde" /
+  "Año hasta", numeric keyboard, 4 digits), checked on blur / Enter by `commitTypedYear` (`src/lib/year-range.js`):
+  4 digits or the box goes back, clamped to 1970–current year, crossing years swap; applied at once (no slider
+  debounce). The mobile app has the same rule (`src/lib/search-filters.ts`): change both.
 - Reserved usernames (`BANNED_USERNAMES`, `api/auth/register/route.js`) include every fixed route under `/user/` and
   `/api/users/` without a hyphen: a new fixed route there must be added to the list.
 - Effects that must run only on their trigger but read other props/functions use `useEffectEvent` (React 19.2), not

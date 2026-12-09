@@ -10,6 +10,7 @@ import { anton, inter } from '@/lib/fonts';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import { loginUrl } from '@/lib/login-redirect';
+import { commitTypedYear } from '@/lib/year-range';
 import Avatar from '@/app/components/Avatar';
 import Slider from 'rc-slider';
 import 'rc-slider/assets/index.css';
@@ -234,14 +235,26 @@ function YearRangeSlider({ yearFrom, yearTo, setYearFrom, setYearTo }) {
     ]);
   }
 
+  function apply(values) {
+    const isFullRange = values[0] === YEAR_MIN && values[1] === YEAR_MAX;
+    setYearFrom(isFullRange ? '' : String(values[0]));
+    setYearTo(  isFullRange ? '' : String(values[1]));
+  }
+
   function handleChange(values) {
     setLocalValues(values);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      const isFullRange = values[0] === YEAR_MIN && values[1] === YEAR_MAX;
-      setYearFrom(isFullRange ? '' : String(values[0]));
-      setYearTo(  isFullRange ? '' : String(values[1]));
-    }, 300);
+    debounceRef.current = setTimeout(() => apply(values), 300);
+  }
+
+  // A year typed in a box: applied at once (no slider debounce); invalid input keeps the range.
+  function handleTyped(which, text) {
+    const next = commitTypedYear(text, which, localValues[0], localValues[1], YEAR_MIN, YEAR_MAX);
+    if (!next || (next.from === localValues[0] && next.to === localValues[1])) return;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const values = [next.from, next.to];
+    setLocalValues(values);
+    apply(values);
   }
 
   const isFullRange = localValues[0] === YEAR_MIN && localValues[1] === YEAR_MAX;
@@ -261,15 +274,55 @@ function YearRangeSlider({ yearFrom, yearTo, setYearFrom, setYearTo }) {
         }}
       />
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[12px] px-2 py-0.5 rounded bg-[#1A1A1A] border border-[#2A2A2A]" style={{ color: isFullRange ? '#52525B' : '#FFFFFF' }}>
-          {localValues[0]}
-        </span>
-        <span className="text-[#52525B] text-xs">—</span>
-        <span className="font-mono text-[12px] px-2 py-0.5 rounded bg-[#1A1A1A] border border-[#2A2A2A]" style={{ color: isFullRange ? '#52525B' : '#FFFFFF' }}>
-          {localValues[1]}
-        </span>
+        <YearInput label="Año desde" value={localValues[0]} idle={isFullRange} onCommit={(text) => handleTyped('from', text)} />
+        <span className="text-[#52525B] text-xs" aria-hidden="true">—</span>
+        <YearInput label="Año hasta" value={localValues[1]} idle={isFullRange} onCommit={(text) => handleTyped('to', text)} />
       </div>
     </div>
+  );
+}
+
+/**
+ * One end of the year range as a box you can type in (numeric keyboard on phones, 4 digits). Checked when it's
+ * left (blur / Enter): a valid year is applied by the slider; anything else puts back the current value. Escape
+ * cancels the edit.
+ */
+function YearInput({ label, value, idle, onCommit }) {
+  // null = not editing: the box shows the slider's value.
+  const [text, setText] = useState(null);
+
+  function commit() {
+    if (text == null) return;
+    setText(null);
+    onCommit(text);
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      maxLength={4}
+      aria-label={label}
+      title={`Escribe un año entre ${YEAR_MIN} y ${YEAR_MAX}`}
+      value={text ?? String(value)}
+      onFocus={(e) => {
+        setText(String(value));
+        e.target.select();
+      }}
+      onChange={(e) => setText(e.target.value.replace(/\D/g, '').slice(0, 4))}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape') {
+          setText(null);
+          // Leave without committing: the box already shows the current value again.
+          requestAnimationFrame(() => e.target.blur());
+        }
+      }}
+      className="w-16 font-mono text-[12px] text-center px-2 py-0.5 rounded bg-[#1A1A1A] border border-[#2A2A2A] outline-none focus:border-[#A855F7] transition-colors"
+      style={{ color: idle && text == null ? '#52525B' : '#FFFFFF' }}
+    />
   );
 }
 
