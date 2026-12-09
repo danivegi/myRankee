@@ -74,7 +74,8 @@ export default function ResetPasswordPage() {
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error || 'Error. Inténtalo de nuevo.'); return; }
-      router.push('/login?reset=true');
+      // replace: Back must not return to a form whose link was just used.
+      router.replace('/login?reset=true');
     } catch {
       setError('Error de conexión. Inténtalo de nuevo.');
     } finally {

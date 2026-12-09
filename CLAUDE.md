@@ -84,6 +84,27 @@
 - `/login?next=<path>`: after signing in the login page goes to `next` when it's a same-site path (`safeNext`), else `/`.
   The home's "Puntuar" while signed out sends `next=/?rate=<id>` and the home opens the modal on return (read with
   `useSyncExternalStore`, never `useSearchParams`: the home is static), then drops `?rate`.
+- **Every client-side trip to `/login` goes through `src/lib/login-redirect.js`** and carries `next` = the current
+  path + query (`currentPath()`; `safeNext` also rejects `/login…`, so it never loops). After signing in the login page
+  uses `router.replace`, so Back doesn't return to the form.
+  - **Guards** of private pages (`/settings`, `/admin/reports`, `/lists?tab=mis-listas|siguiendo` opened directly,
+    Navbar's expired/revoked session) → `redirectToLogin(router)` = **replace**: the private URL leaves the history, so
+    Back never bounces between it and `/login`.
+  - **Actions on public pages** (like, comment, follow, report, Seguir in a profile, Mis listas tab) →
+    `goToLogin(router)` = **push**: Back returns to the public page the visitor was on.
+  - Plain links: `<Link href={loginUrl(path)}>` (only where the render is client-side or the path is known on the
+    server: `currentPath()` reads `window`).
+  - Navbar "Iniciar sesión" / "Registrarse" (`useAuthLinks`): `next` = this page, except on sign-in pages
+    (`isAuthPage`: login, register, forgot/reset password, verify email) and on `/`. The href has the server-known
+    path, then the full URL after hydration; the click rebuilds it from `window.location` (pages change `?tab=`
+    without re-rendering the navbar).
+  - `/register?next=` hands `next` on to its "Inicia sesión" links, and login's "Regístrate" to register. The
+    verification email doesn't carry it: after verifying, login goes to `/`.
+  - `safeNext` lives in `login-redirect.js` (shared by login and register).
+- **Comunidad (`/feed`) is public.** Visitors get Reciente / Popular (the API serves them without a token,
+  `viewer_liked` false); Siguiendo shows a login prompt instead of loading; "Personas que seguir" is hidden; like /
+  comment / report / follow → `goToLogin`. The tab lives in `?tab=` (`router.replace`), so `next` brings the visitor
+  back to the same tab. Signed-in behaviour (blocked-user filtering) is unchanged: it's server-side, from the token.
 
 ## Email (Resend)
 

@@ -6,6 +6,7 @@ import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useToast } from '@/app/components/ToastProvider';
 import FollowToggleButton from '@/app/components/FollowToggleButton';
 import { useRouter } from 'next/navigation';
+import { goToLogin } from '@/lib/login-redirect';
 import { anton, inter } from '@/lib/fonts';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
@@ -421,7 +422,7 @@ export default function ListDetailPage({ params }) {
 
   async function handleFollow() {
     const token = localStorage.getItem('token');
-    if (!token) { router.push('/login'); return; }
+    if (!token) { goToLogin(router); return; }
     setFollowLoading(true);
     try {
       const res = await fetch(`/api/lists/${id}/follow`, {

@@ -6,6 +6,7 @@ import ModalPortal from '@/app/components/ModalPortal';
 import BannerPositioner from '@/app/components/BannerPositioner';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { redirectToLogin } from '@/lib/login-redirect';
 import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -1291,15 +1292,15 @@ function SettingsContent() {
 
   useEffect(() => {
     const t = localStorage.getItem('token');
-    if (!t) { router.push('/login'); return; }
+    if (!t) { redirectToLogin(router); return; }
     setToken(t);
     fetch('/api/auth/me', { headers: { Authorization: `Bearer ${t}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!data?.user) { router.push('/login'); return; }
+        if (!data?.user) { redirectToLogin(router); return; }
         setUser(data.user);
       })
-      .catch(() => router.push('/login'))
+      .catch(() => redirectToLogin(router))
       .finally(() => setLoading(false));
   }, [router]);
 

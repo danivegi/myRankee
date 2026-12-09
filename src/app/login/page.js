@@ -6,13 +6,8 @@ import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
 import HCaptcha from '@hcaptcha/react-hcaptcha';
+import { registerUrl, safeNext } from '@/lib/login-redirect';
 
-
-/** Where to go after signing in: ?next= when it's a path on this site (never another origin), else Inicio. */
-function safeNext(next) {
-  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
-  return next;
-}
 
 /** The notice for the link that brought the user here (?expired / ?verified / ?reset); '' if none. */
 function bannerFromUrl(searchParams) {
@@ -26,6 +21,8 @@ function bannerFromUrl(searchParams) {
 export default function LoginPage() {
   const router       = useRouter();
   const searchParams = useSearchParams();
+  // Where to go after signing in (also handed on to Regístrate, whose links come back here).
+  const next         = safeNext(searchParams.get('next'));
 
   const [showPassword,      setShowPassword]      = useState(false);
   const [loading,           setLoading]           = useState(false);
@@ -96,7 +93,8 @@ export default function LoginPage() {
       }
 
       localStorage.setItem('token', data.token);
-      router.push(safeNext(searchParams.get('next')));
+      // Replace: Back from the page you return to doesn't come back to this form.
+      router.replace(next);
     } catch {
       setError('Error de conexión. Inténtalo de nuevo.');
     } finally {
@@ -271,7 +269,7 @@ export default function LoginPage() {
 
           <p className="text-center text-[#71717A] text-sm">
             ¿No tienes cuenta?{' '}
-            <Link href="/register" className="text-[#A855F7] hover:underline">Regístrate</Link>
+            <Link href={next === '/' ? '/register' : registerUrl(next)} className="text-[#A855F7] hover:underline">Regístrate</Link>
           </p>
         </div>
       </div>

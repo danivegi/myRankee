@@ -11,6 +11,8 @@ import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { goToLogin } from '@/lib/login-redirect';
 import Navbar from '@/app/components/Navbar';
 import Avatar from '@/app/components/Avatar';
 import ReviewCommentsSection from '@/app/components/ReviewCommentsSection';
@@ -1615,6 +1617,7 @@ export default function ProfileClient({ username, initial = null }) {
   const [blockConfirm,    setBlockConfirm]    = useState(false);
   const [blockLoading,    setBlockLoading]    = useState(false);
   const { addToast } = useToast();
+  const router = useRouter();
   const [viewerUsername, setViewerUsername] = useState(null);
   const [loading,        setLoading]        = useState(!initial);
   const [notFound,       setNotFound]       = useState(!!initial?.notFound);
@@ -1878,7 +1881,12 @@ export default function ProfileClient({ username, initial = null }) {
   }
 
   async function handleFollow() {
-    if (!token) return;
+    if (!token) {
+      // Visitors go to login and come back here. A signed-in viewer clicking before the load effect
+      // set the token just waits for it.
+      if (!localStorage.getItem('token')) goToLogin(router);
+      return;
+    }
     if (followLoading || isOwner) return;
     setFollowLoading(true);
     try {

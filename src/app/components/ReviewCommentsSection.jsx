@@ -2,9 +2,11 @@
 
 import { useState, useEffect, useEffectEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import Avatar from '@/app/components/Avatar';
 import ReportModal from './ReportModal';
 import { parseDbDate } from '@/lib/dateUtils';
+import { goToLogin } from '@/lib/login-redirect';
 
 function IconFlag({ size = 11 }) {
   return (
@@ -44,7 +46,11 @@ export default function ReviewCommentsSection({
   reviewAuthorUsername,
   currentUsername,
   onCountChange,
+  // false (a visitor, e.g. on Comunidad): "Inicia sesión para comentar" opens the login page and comes back here.
+  // Left out, nothing is offered (the signed-in user may still be loading).
+  signedIn,
 }) {
+  const router = useRouter();
   const [comments, setComments]   = useState(null);
   // Threads load 20 at a time, oldest first ("Ver más comentarios"); `total` drives the count.
   const [total, setTotal]         = useState(0);
@@ -161,6 +167,8 @@ export default function ReviewCommentsSection({
         <p className="text-[#71717A] text-xs italic py-2 px-1">
           {currentUsername
             ? 'Sé el primero en comentar esta reseña'
+            : signedIn === false
+            ? 'Aún no hay comentarios'
             : 'Inicia sesión para comentar'}
         </p>
       ) : (
@@ -228,6 +236,15 @@ export default function ReviewCommentsSection({
             </button>
           )}
         </div>
+      )}
+
+      {signedIn === false && (
+        <button
+          onClick={() => goToLogin(router)}
+          className="block mt-2 ml-2 text-[#A855F7] text-xs font-semibold hover:underline cursor-pointer"
+        >
+          Inicia sesión para comentar
+        </button>
       )}
 
       {/* ── Comment form ── */}

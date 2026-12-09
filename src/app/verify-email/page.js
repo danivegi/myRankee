@@ -38,7 +38,7 @@ export default function VerifyEmailPage() {
 
   useEffect(() => {
     if (status !== 'success') return;
-    const t = setTimeout(() => router.push('/login?verified=true'), 2500);
+    const t = setTimeout(() => router.replace('/login?verified=true'), 2500);
     return () => clearTimeout(t);
   }, [status, router]);
 

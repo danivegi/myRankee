@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import ModalPortal from '@/app/components/ModalPortal';
 import { useRouter, usePathname } from 'next/navigation';
+import { currentPath, isAuthPage, loginUrl, redirectToLogin, registerUrl } from '@/lib/login-redirect';
 import { inter } from '@/lib/fonts';
 import Image from 'next/image';
 import IgdbImage from '@/app/components/IgdbImage';
@@ -220,9 +221,34 @@ function SearchBox({ onClose }) {
 
 // ── Navbar ─────────────────────────────────────────────────────────────────────
 
+// The full current URL (path + ?query), read from the browser; null on the server and while hydrating.
+const subscribeNothing = () => () => {};
+const readHere         = () => currentPath();
+
+/**
+ * "Iniciar sesión" / "Registrarse" carry `next` = this page, so signing in comes back here (not on sign-in pages).
+ * The href holds what's known when rendering (the server only knows the path); the click reads the URL again, because
+ * pages change their query without re-rendering the navbar (e.g. /feed?tab=…).
+ */
+function useAuthLinks(pathname, router) {
+  const here     = useSyncExternalStore(subscribeNothing, readHere, () => null) ?? pathname;
+  const withNext = !isAuthPage(pathname) && here !== '/';
+  const href = (base) => {
+    if (!withNext) return base;
+    return base === '/login' ? loginUrl(here) : registerUrl(here);
+  };
+  const onClick = (base) => (e) => {
+    if (!withNext || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    router.push(base === '/login' ? loginUrl() : registerUrl());
+  };
+  return { href, onClick };
+}
+
 export default function Navbar() {
   const router   = useRouter();
   const pathname = usePathname();
+  const authLinks = useAuthLinks(pathname, router);
   const [user,          setUser]          = useState(null);
   const [dropOpen,      setDropOpen]      = useState(false);
   const [searchOpen,    setSearchOpen]    = useState(false);
@@ -245,7 +271,7 @@ export default function Navbar() {
         if (payload.exp && payload.exp * 1000 < Date.now()) {
           localStorage.removeItem('token');
           setUser(null);
-          router.push('/login?expired=true');
+          redirectToLogin(router, currentPath(), { expired: 'true' });
           return;
         }
       } catch {
@@ -260,13 +286,13 @@ export default function Navbar() {
           // Expired, revoked (password change, "cerrar sesión en todos") or deleted account.
           localStorage.removeItem('token');
           setUser(null);
-          router.push('/login?expired=true');
+          redirectToLogin(router, currentPath(), { expired: 'true' });
           return;
         }
         if (r.status === 403 && data?.suspended) {
           localStorage.removeItem('token');
           setUser(null);
-          router.push(`/login?suspended=true&reason=${encodeURIComponent(data.suspended_reason ?? '')}`);
+          router.replace(`/login?suspended=true&reason=${encodeURIComponent(data.suspended_reason ?? '')}`);
           return;
         }
         // Sliding renewal: /me hands out a fresh token once the current one is a week old.
@@ -597,10 +623,10 @@ export default function Navbar() {
               </div>
             ) : (
               <>
-                <Link href="/login" className="px-4 py-2 rounded-full text-white text-sm hover:bg-[#1A1A1A] transition-colors min-h-[44px] flex items-center">
+                <Link href={authLinks.href('/login')} onClick={authLinks.onClick('/login')} className="px-4 py-2 rounded-full text-white text-sm hover:bg-[#1A1A1A] transition-colors min-h-[44px] flex items-center">
                   Iniciar sesión
                 </Link>
-                <Link href="/register" className="px-4 py-2 rounded-full bg-[#A855F7] text-[#0A0A0A] text-sm font-semibold hover:bg-[#9333EA] transition-colors min-h-[44px] flex items-center">
+                <Link href={authLinks.href('/register')} onClick={authLinks.onClick('/register')} className="px-4 py-2 rounded-full bg-[#A855F7] text-[#0A0A0A] text-sm font-semibold hover:bg-[#9333EA] transition-colors min-h-[44px] flex items-center">
                   Registrarse
                 </Link>
               </>
@@ -661,11 +687,11 @@ export default function Navbar() {
                   </>
                 ) : (
                   <div className="border-t border-[#1A1A1A] py-1">
-                    <Link href="/login" onClick={() => setMenuOpen(false)}
+                    <Link href={authLinks.href('/login')} onClick={(e) => { setMenuOpen(false); authLinks.onClick('/login')(e); }}
                       className="flex items-center px-4 py-3 text-sm text-[#A0A0A0] hover:text-white hover:bg-[#1A1A1A] transition-colors min-h-[44px]">
                       Iniciar sesión
                     </Link>
-                    <Link href="/register" onClick={() => setMenuOpen(false)}
+                    <Link href={authLinks.href('/register')} onClick={(e) => { setMenuOpen(false); authLinks.onClick('/register')(e); }}
                       className="flex items-center px-4 py-3 text-sm text-[#A855F7] font-semibold hover:bg-[#1A1A1A] transition-colors min-h-[44px]">
                       Registrarse
                     </Link>

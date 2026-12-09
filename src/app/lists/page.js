@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import ModalPortal from '@/app/components/ModalPortal';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { goToLogin, redirectToLogin } from '@/lib/login-redirect';
 import { anton, inter } from '@/lib/fonts';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
@@ -309,7 +310,8 @@ export default function ListsPage() {
   useEffect(() => {
     if (!userLoaded) return;
     if ((activeTab === 'mis_listas' || activeTab === 'siguiendo') && !user) {
-      router.push('/login');
+      // Opened as /lists?tab=mis-listas without a session: replace, so Back doesn't land here again.
+      redirectToLogin(router);
       return;
     }
     setPage(1);
@@ -320,7 +322,8 @@ export default function ListsPage() {
   function handleTabChange(tab) {
     const tabDef = TABS.find((t) => t.key === tab);
     if (tabDef?.authOnly && userLoaded && !user) {
-      router.push('/login');
+      // A click on a public page: push, so Back returns to the list browser. Login comes back to the tab.
+      goToLogin(router, `/lists?tab=${TAB_SLUGS[tab]}`);
       return;
     }
     setActiveTab(tab);

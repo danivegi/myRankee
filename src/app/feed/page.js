@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { Suspense, useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
+import { goToLogin, loginUrl } from '@/lib/login-redirect';
 import { useToast } from '@/app/components/ToastProvider';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { anton, inter } from '@/lib/fonts';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
@@ -13,6 +14,19 @@ import ReviewCommentsSection from '@/app/components/ReviewCommentsSection';
 import ShareModal from '@/app/components/ShareModal';
 import ReportModal from '@/app/components/ReportModal';
 
+
+// ── Session ───────────────────────────────────────────────────────────────────
+// Comunidad is public: visitors see Reciente and Popular (public activity, nothing liked), and every interaction
+// sends them to /login?next=<this page>. The token lives in localStorage: undefined until it's read on the client
+// (server render, hydration), null for a visitor.
+
+function subscribeToken(onChange) {
+  window.addEventListener('storage', onChange);
+  return () => window.removeEventListener('storage', onChange);
+}
+const readToken = () => localStorage.getItem('token');
+const tokenOnServer = () => undefined;
+const authHeaders = (token) => (token ? { Authorization: `Bearer ${token}` } : {});
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -91,6 +105,7 @@ function IconFlag({ size = 13 }) {
 
 function FeedCard({ item, token, currentUser }) {
   const { addToast } = useToast();
+  const router = useRouter();
   const [liked,         setLiked]        = useState(item.viewer_liked ?? false);
   const [likesCount,    setLikesCount]   = useState(item.likes_count ?? 0);
   const [liking,        setLiking]       = useState(false);
@@ -101,7 +116,8 @@ function FeedCard({ item, token, currentUser }) {
   const [reportOpen,    setReportOpen]   = useState(false);
 
   async function handleLike() {
-    if (!token || liking || !item.review_id) return;
+    if (liking || !item.review_id) return;
+    if (!token) { goToLogin(router); return; }
     setHeartAnim(true);
     setTimeout(() => setHeartAnim(false), 500);
     setLiking(true);
@@ -166,7 +182,7 @@ function FeedCard({ item, token, currentUser }) {
       <div className="flex items-center gap-4">
         <button
           onClick={handleLike}
-          disabled={!token || !item.review_id || liking}
+          disabled={!item.review_id || liking}
           className={`relative flex items-center gap-1.5 text-xs transition-colors ${
             !item.review_id ? 'text-[#3F3F46] cursor-default'
             : liked         ? 'text-[#A855F7] cursor-pointer'
@@ -211,9 +227,10 @@ function FeedCard({ item, token, currentUser }) {
             <IconShare />
           </button>
         )}
-        {item.review_id && currentUser && currentUser.username !== item.user.username && (
+        {/* Visitors see it too (→ login); signed in, not on your own review. */}
+        {item.review_id && (!token || (currentUser && currentUser.username !== item.user.username)) && (
           <button
-            onClick={() => setReportOpen(true)}
+            onClick={() => (token ? setReportOpen(true) : goToLogin(router))}
             className="flex items-center gap-1.5 text-[#71717A] hover:text-red-400 text-xs transition-colors cursor-pointer"
             title="Reportar reseña"
           >
@@ -251,6 +268,7 @@ function FeedCard({ item, token, currentUser }) {
           reviewId={item.review_id}
           reviewAuthorUsername={item.user.username}
           currentUsername={currentUser?.username ?? null}
+          signedIn={!!token}
           onCountChange={setCommentCount}
         />
       )}
@@ -290,6 +308,7 @@ function TrendingSidebar({ items }) {
 
 function SuggestionsSidebar({ initialItems, token }) {
   const { addToast } = useToast();
+  const router = useRouter();
   const [items, setItems] = useState(initialItems);
   // New suggestions from the feed replace the local list (adjusted during render, no effect).
   const [shownInitial, setShownInitial] = useState(initialItems);
@@ -299,7 +318,8 @@ function SuggestionsSidebar({ initialItems, token }) {
   }
 
   async function handleFollow(username) {
-    if (!token) return;
+    // Only shown signed in; a visitor would go to the login page.
+    if (!token) { goToLogin(router); return; }
     try {
       const res = await fetch(`/api/users/${username}/follow`, {
         method:  'POST',
@@ -349,6 +369,7 @@ function SuggestionsSidebar({ initialItems, token }) {
 
 function MobileSuggestionsBlock({ initialItems, token }) {
   const { addToast } = useToast();
+  const router = useRouter();
   const [items, setItems] = useState(initialItems);
   // New suggestions from the feed replace the local list (adjusted during render, no effect).
   const [shownInitial, setShownInitial] = useState(initialItems);
@@ -358,7 +379,8 @@ function MobileSuggestionsBlock({ initialItems, token }) {
   }
 
   async function handleFollow(username) {
-    if (!token) return;
+    // Only shown signed in; a visitor would go to the login page.
+    if (!token) { goToLogin(router); return; }
     try {
       const res = await fetch(`/api/users/${username}/follow`, {
         method:  'POST',
@@ -452,14 +474,27 @@ function buildInterleavedFeed(posts) {
 
 const TABS      = ['Reciente', 'Popular', 'Siguiendo'];
 const TAB_PARAM = { Reciente: 'reciente', Popular: 'popular', Siguiendo: 'siguiendo' };
+/** ?tab=reciente|popular|siguiendo → the tab (Reciente by default). Login from Siguiendo comes back to it. */
+const tabFromParam = (param) => TABS.find((tab) => TAB_PARAM[tab] === param) ?? 'Reciente';
 
 export default function FeedPage() {
-  const router = useRouter();
-  const [activeTab,   setActiveTab]   = useState('Reciente');
+  // useSearchParams needs a Suspense boundary (the page is prerendered without its query).
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#0A0A0A]" />}>
+      <Feed />
+    </Suspense>
+  );
+}
+
+function Feed() {
+  const router       = useRouter();
+  const searchParams = useSearchParams();
+  const token        = useSyncExternalStore(subscribeToken, readToken, tokenOnServer);
+  const isVisitor    = token === null;
+  const [activeTab,   setActiveTab]   = useState(() => tabFromParam(searchParams.get('tab')));
   const [items,       setItems]       = useState([]);
   const [trending,    setTrending]    = useState([]);
   const [suggestions, setSuggestions] = useState([]);
-  const [token,       setToken]       = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [loading,     setLoading]     = useState(true);
   const [apiError,    setApiError]    = useState(null);
@@ -471,17 +506,16 @@ export default function FeedPage() {
   const tabRef = useRef(activeTab);
 
   useEffect(() => {
-    const t = localStorage.getItem('token');
-    if (!t) { router.push('/login'); return; }
-    setToken(t);
-    fetch('/api/auth/me', { headers: { Authorization: `Bearer ${t}` } })
+    if (!token) return;
+    fetch('/api/auth/me', { headers: authHeaders(token) })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setCurrentUser(d?.user ?? null))
       .catch(() => {});
-  }, [router]);
+  }, [token]);
 
   useEffect(() => {
-    if (!token) return;
+    if (token === undefined) return; // session not read yet
+    if (isVisitor && activeTab === 'Siguiendo') return; // the login prompt instead
     setLoading(true);
     setApiError(null);
     setNoFollows(false);
@@ -490,8 +524,9 @@ export default function FeedPage() {
     setLoadingMore(false);
     tabRef.current = activeTab;
     const tab = TAB_PARAM[activeTab];
+    // Without a token the API serves the public activity (viewer_liked false). Signed in, it hides users you blocked.
     fetch(`/api/feed?tab=${tab}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: authHeaders(token),
     })
       .then(async (r) => {
         if (!r.ok) {
@@ -509,7 +544,7 @@ export default function FeedPage() {
       })
       .catch((err) => setApiError(err.message))
       .finally(() => setLoading(false));
-  }, [activeTab, token]);
+  }, [activeTab, token, isVisitor]);
 
   async function loadMore() {
     if (!nextCursor || loadingMore) return;
@@ -518,7 +553,7 @@ export default function FeedPage() {
     setMoreError(null);
     try {
       const params = new URLSearchParams({ tab: TAB_PARAM[tabAtStart], cursor: nextCursor });
-      const r = await fetch(`/api/feed?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+      const r = await fetch(`/api/feed?${params}`, { headers: authHeaders(token) });
       const data = await r.json().catch(() => ({}));
       if (tabRef.current !== tabAtStart) return;
       if (!r.ok) { setMoreError(data?.error ?? `Error ${r.status}`); return; }
@@ -533,6 +568,43 @@ export default function FeedPage() {
     } finally {
       if (tabRef.current === tabAtStart) setLoadingMore(false);
     }
+  }
+
+  function changeTab(tab) {
+    setActiveTab(tab);
+    router.replace(`/feed?tab=${TAB_PARAM[tab]}`, { scroll: false });
+  }
+
+  // Visitors don't get "Personas que seguir" (following needs an account).
+  const shownSuggestions = token ? suggestions : [];
+
+  // ── Siguiendo without a session ───────────────────────────────────────────
+
+  function renderLoginPrompt() {
+    return (
+      <div className="flex flex-col items-center gap-4 py-20 text-center">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#3F3F46" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        <div className="flex flex-col gap-1">
+          <p className="text-white text-sm font-medium">Inicia sesión para ver la actividad de la gente que sigues</p>
+          <p className="text-[#71717A] text-sm">Mientras tanto, mira lo más reciente y popular de la comunidad.</p>
+        </div>
+        <Link
+          href={loginUrl('/feed?tab=siguiendo')}
+          className="px-5 py-2.5 rounded-full bg-[#A855F7] text-[#0A0A0A] text-sm font-semibold hover:bg-[#9333EA] transition-colors min-h-[44px] flex items-center"
+        >
+          Iniciar sesión
+        </Link>
+        <p className="text-[#71717A] text-xs">
+          ¿No tienes cuenta?{' '}
+          <Link href="/register" className="text-[#A855F7] hover:underline">Regístrate</Link>
+        </p>
+      </div>
+    );
   }
 
   // ── Empty state per tab ───────────────────────────────────────────────────
@@ -595,7 +667,7 @@ export default function FeedPage() {
 
         {/* ── Main feed ── */}
         <main className="flex-1 min-w-0 flex flex-col gap-6">
-          <h1 className={`${anton.className} text-white text-4xl leading-none`}>Tu Feed</h1>
+          <h1 className={`${anton.className} text-white text-4xl leading-none`}>{isVisitor ? 'Comunidad' : 'Tu Feed'}</h1>
 
           {/* Tabs */}
           <div className="flex border-b border-[#1A1A1A]">
@@ -604,7 +676,7 @@ export default function FeedPage() {
               return (
                 <button
                   key={tab}
-                  onClick={() => setActiveTab(tab)}
+                  onClick={() => changeTab(tab)}
                   className={`px-4 pb-3 text-sm font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
                     active
                       ? 'text-white border-[#A855F7]'
@@ -618,7 +690,9 @@ export default function FeedPage() {
           </div>
 
           {/* Cards */}
-          {loading ? (
+          {isVisitor && activeTab === 'Siguiendo' ? (
+            renderLoginPrompt()
+          ) : loading ? (
             <div className="flex items-center justify-center py-24">
               <span className="text-[#71717A] text-sm">Cargando actividad...</span>
             </div>
@@ -630,7 +704,7 @@ export default function FeedPage() {
             <>
               {renderEmpty()}
               <div className="md:hidden flex flex-col gap-4">
-                <MobileSuggestionsBlock initialItems={suggestions} token={token} />
+                <MobileSuggestionsBlock initialItems={shownSuggestions} token={token} />
                 <MobileTrendingBlock items={trending} />
               </div>
             </>
@@ -645,7 +719,7 @@ export default function FeedPage() {
                   );
                 }
                 if (entry.type === 'suggestions') {
-                  return <MobileSuggestionsBlock key="mobile-suggestions" initialItems={suggestions} token={token} />;
+                  return <MobileSuggestionsBlock key="mobile-suggestions" initialItems={shownSuggestions} token={token} />;
                 }
                 if (entry.type === 'trending') {
                   return <MobileTrendingBlock key="mobile-trending" items={trending} />;
@@ -674,7 +748,7 @@ export default function FeedPage() {
         {/* ── Sidebar ── */}
         <aside className="hidden md:flex w-72 flex-shrink-0 flex-col gap-8 pt-1">
           <TrendingSidebar items={trending} />
-          <SuggestionsSidebar initialItems={suggestions} token={token} />
+          <SuggestionsSidebar initialItems={shownSuggestions} token={token} />
         </aside>
 
       </div>

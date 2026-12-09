@@ -9,6 +9,7 @@ import FollowToggleButton from '@/app/components/FollowToggleButton';
 import { anton, inter } from '@/lib/fonts';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
+import { loginUrl } from '@/lib/login-redirect';
 import Avatar from '@/app/components/Avatar';
 import Slider from 'rc-slider';
 import 'rc-slider/assets/index.css';
@@ -1236,7 +1237,7 @@ export default function SearchPage() {
                   <div className="flex flex-col gap-1">
                     <p className="text-white text-sm font-medium">Inicia sesión para usar este filtro</p>
                     <p className="text-[#71717A] text-sm">El filtro de backlog requiere tener una cuenta.</p>
-                    <Link href="/login" className="text-[#A855F7] text-sm hover:underline mt-1">Iniciar sesión →</Link>
+                    <Link href={loginUrl()} className="text-[#A855F7] text-sm hover:underline mt-1">Iniciar sesión →</Link>
                   </div>
                 </div>
               )}

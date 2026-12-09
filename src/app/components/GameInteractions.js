@@ -5,6 +5,7 @@ import ModalPortal from '@/app/components/ModalPortal';
 import { formatScore } from '@/lib/format-score';
 import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useRouter } from 'next/navigation';
+import { goToLogin } from '@/lib/login-redirect';
 import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -517,7 +518,7 @@ export default function GameInteractions({ gameId, gameData }) {
 
   async function handleReviewLike(reviewId) {
     const token = localStorage.getItem('token');
-    if (!token) { router.push('/login'); return; }
+    if (!token) { goToLogin(router); return; }
     if (likingMap[reviewId]) return;
     setLikingMap((prev) => ({ ...prev, [reviewId]: true }));
     const newLiked = !likedMap[reviewId];
@@ -548,7 +549,7 @@ export default function GameInteractions({ gameId, gameData }) {
 
   function requireAuth(fn) {
     const token = localStorage.getItem('token');
-    if (!token) { router.push('/login'); return; }
+    if (!token) { goToLogin(router); return; }
     fn();
   }
 

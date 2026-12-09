@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import ModalPortal from '@/app/components/ModalPortal';
 import { useRouter } from 'next/navigation';
+import { redirectToLogin } from '@/lib/login-redirect';
 import Link from 'next/link';
 import { parseDbDate } from '@/lib/dateUtils';
 
@@ -63,14 +64,14 @@ export default function AdminReportsPage() {
     setFeedback(null);
     try {
       const token = localStorage.getItem('token');
-      if (!token) { router.push('/login'); return; }
+      if (!token) { redirectToLogin(router); return; }
 
       const res = await fetch(`/api/reports?status=${status}&page=${page}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (res.status === 401) { router.push('/login'); return; }
-      if (res.status === 403) { router.push('/'); return; }
+      if (res.status === 401) { redirectToLogin(router); return; }
+      if (res.status === 403) { router.replace('/'); return; }
 
       // Always parse JSON safely — a non-OK response with a body still has useful info
       let data;
@@ -98,13 +99,13 @@ export default function AdminReportsPage() {
   useEffect(() => {
     // Fast client-side guard: verify is_admin before hitting the API
     const token = localStorage.getItem('token');
-    if (!token) { router.push('/login'); return; }
+    if (!token) { redirectToLogin(router); return; }
     fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
       .then((data) => {
-        if (!data.user?.is_admin) router.push('/');
+        if (!data.user?.is_admin) router.replace('/');
       })
-      .catch(() => router.push('/'));
+      .catch(() => router.replace('/'));
   }, [router]);
 
   useEffect(() => { fetchReports(); }, [fetchReports]);

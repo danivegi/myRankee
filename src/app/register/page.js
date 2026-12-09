@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useSyncExternalStore } from 'react';
 import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
 import HCaptcha from '@hcaptcha/react-hcaptcha';
 import PasswordStrength from '@/app/components/PasswordStrength';
+import { loginUrl, safeNext } from '@/lib/login-redirect';
 
 
 const EMAIL_RE    = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -19,7 +20,14 @@ function FieldError({ msg }) {
 const baseInput = 'bg-[#111111] border rounded-lg px-4 py-3 text-white text-sm placeholder:text-[#71717A] focus:outline-none transition-colors w-full';
 const inputCls  = (err) => `${baseInput} ${err ? 'border-red-500 focus:border-red-400' : 'border-[#1A1A1A] focus:border-[#A855F7]'}`;
 
+// ?next= (the page the visitor came from), read from the browser: useSearchParams would make this static page
+// render on the client only. The server HTML links to plain /login; the query is added after hydration.
+const subscribeNothing = () => () => {};
+const readNext         = () => safeNext(new URLSearchParams(window.location.search).get('next'));
+
 export default function RegisterPage() {
+  const next      = useSyncExternalStore(subscribeNothing, readNext, () => '/');
+  const loginHref = next === '/' ? '/login' : loginUrl(next);
   const [password,        setPassword]        = useState('');
   const [confirm,         setConfirm]         = useState('');
   const [showPassword,    setShowPassword]    = useState(false);
@@ -121,7 +129,7 @@ export default function RegisterPage() {
                   Haz clic en el enlace para activar tu cuenta. El enlace caduca en 24 horas.
                 </p>
               </div>
-              <Link href="/login" className="text-[#A855F7] text-sm hover:underline">
+              <Link href={loginHref} className="text-[#A855F7] text-sm hover:underline">
                 Ir al inicio de sesión
               </Link>
             </div>
@@ -335,7 +343,7 @@ export default function RegisterPage() {
 
           <p className="text-center text-[#71717A] text-sm">
             ¿Ya tienes cuenta?{' '}
-            <Link href="/login" className="text-[#A855F7] hover:underline">Inicia sesión</Link>
+            <Link href={loginHref} className="text-[#A855F7] hover:underline">Inicia sesión</Link>
           </p>
         </div>
       </div>
