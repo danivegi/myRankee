@@ -31,6 +31,7 @@ const PLATFORM_BORDER = {
   'Xbox 360':         '#107C10',
   'Xbox':             '#107C10',
   // Nintendo home
+  'Nintendo Switch 2': '#E60012',
   'Nintendo Switch':  '#E60012',
   'Wii U':            '#E60012',
   'Wii':              '#E60012',

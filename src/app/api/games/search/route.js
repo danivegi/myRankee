@@ -17,6 +17,8 @@ const PLATFORM_IDS = {
   'Xbox One':            49,
   'Xbox 360':            12,
   'Xbox':                11,
+  // TODO(verify): IGDB id of "Nintendo Switch 2" not confirmed yet.
+  'Nintendo Switch 2':  508,
   'Nintendo Switch':    130,
   'Wii U':               41,
   'Wii':                  5,
