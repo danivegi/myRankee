@@ -74,6 +74,11 @@
 
 ## Rating & sign-in flows
 
+- **"Mejor puntuados por la comunidad"** (`/api/discover/top-rated`): games with ≥ `MIN_RATINGS` (3) ratings, ordered
+  in SQL by an IMDb-style weighted average `WR = v/(v+m)·R + m/(v+m)·C` (m = `MIN_RATINGS`, C = mean of every
+  rating), then more ratings, then id; the response keeps that order (never IGDB's) and shows the plain average
+  (`average_score`) + `total_ratings`. Up to 10, filled with IGDB top-rated games (`source: 'igdb'`). Cached 5 min.
+
 - `RatingModal` (`src/app/components/RatingModal.jsx`) is the one "Puntuar juego" modal: the game page
   (`GameInteractions`) and the home hero (`QuickRateModal`, which prefills it from `/api/ratings` + the first page of
   `/api/reviews` → `viewer_review`) both use it.

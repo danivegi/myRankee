@@ -6,52 +6,72 @@ import { cached, TAGS, TTL } from '@/lib/cache';
 // "Mejor puntuados por la comunidad": a global leaderboard, the same for everyone. Shared server
 // cache with a short TTL (served stale while it refreshes), not expired on every rating: one rating
 // rarely moves it, and recomputing means IGDB calls. At most ~5 minutes behind.
+
+/** Ratings a game needs to enter the community ranking; also `m` in the weighted average below. */
+const MIN_RATINGS = 3;
+const TOP_SIZE = 10;
+
 const load = cached(
   async () => {
     // ── Step 1: community top-rated ───────────────────────────────────────────
-    const res = await pool.query(`
-      SELECT igdb_game_id,
-             ROUND(AVG(score)::numeric, 1) AS avg_score,
-             COUNT(*)::int                 AS total_ratings
-      FROM ratings
-      GROUP BY igdb_game_id
-      HAVING COUNT(*) >= 3
-      ORDER BY AVG(score) DESC, COUNT(*) DESC
-      LIMIT 10
-    `);
+    // Ordered by an IMDb-style weighted (Bayesian) average, so a game with 3 perfect scores doesn't beat one with
+    // 40 ratings averaging 4.8:  WR = v/(v+m)·R + m/(v+m)·C
+    //   R = the game's mean, v = its number of ratings, m = MIN_RATINGS, C = the mean of every community rating.
+    // WR only orders the list: the card shows the plain average (average_score) and total_ratings.
+    // Ties: more ratings first, then the lowest id (a stable order).
+    const res = await pool.query(
+      `WITH per_game AS (
+         SELECT igdb_game_id, AVG(score) AS mean, COUNT(*) AS votes
+         FROM ratings
+         GROUP BY igdb_game_id
+       ),
+       overall AS (
+         SELECT AVG(score) AS mean FROM ratings
+       )
+       SELECT g.igdb_game_id,
+              ROUND(g.mean::numeric, 1) AS avg_score,
+              g.votes::int              AS total_ratings
+       FROM per_game g CROSS JOIN overall o
+       WHERE g.votes >= $1
+       ORDER BY (g.votes::numeric / (g.votes + $1)) * g.mean
+                + ($1::numeric / (g.votes + $1)) * o.mean DESC,
+                g.votes DESC,
+                g.igdb_game_id ASC
+       LIMIT $2`,
+      [MIN_RATINGS, TOP_SIZE]
+    );
 
     let communityGames = [];
     if (res.rows.length) {
-      const ids       = res.rows.map(r => r.igdb_game_id);
-      const ratingMap = Object.fromEntries(
-        res.rows.map(r => [r.igdb_game_id, {
-          avg_score:     parseFloat(r.avg_score),
-          total_ratings: r.total_ratings,
-        }])
-      );
+      const ids = res.rows.map(r => r.igdb_game_id);
 
       const games = await queryIGDB('games', `
         fields id,name,cover.image_id,genres.name,first_release_date;
         where id = (${ids.join(',')});
         limit ${ids.length};
       `);
+      const gameById = new Map((games ?? []).map(g => [g.id, g]));
 
-      communityGames = (games ?? [])
-        .map(g => ({
-          id:            g.id,
-          name:          g.name,
-          cover:         coverUrl(g.cover?.image_id, 'cover_big'),
-          genres:        g.genres?.map(gn => translateGenre(gn.name)) ?? [],
-          year:          g.first_release_date ? new Date(g.first_release_date * 1000).getFullYear() : null,
-          average_score: ratingMap[g.id]?.avg_score ?? null,
-          total_ratings: ratingMap[g.id]?.total_ratings ?? 0,
-          source:        'community',
-        }))
-        .sort((a, b) => (b.average_score ?? 0) - (a.average_score ?? 0));
+      // The query's order (IGDB answers in its own order). A game IGDB doesn't return is dropped.
+      communityGames = res.rows
+        .filter(r => gameById.has(r.igdb_game_id))
+        .map(r => {
+          const g = gameById.get(r.igdb_game_id);
+          return {
+            id:            g.id,
+            name:          g.name,
+            cover:         coverUrl(g.cover?.image_id, 'cover_big'),
+            genres:        g.genres?.map(gn => translateGenre(gn.name)) ?? [],
+            year:          g.first_release_date ? new Date(g.first_release_date * 1000).getFullYear() : null,
+            average_score: parseFloat(r.avg_score),
+            total_ratings: r.total_ratings,
+            source:        'community',
+          };
+        });
     }
 
     // ── Step 2: fill remaining slots with IGDB top-rated ─────────────────────
-    const needed = 10 - communityGames.length;
+    const needed = TOP_SIZE - communityGames.length;
     let igdbFill = [];
 
     if (needed > 0) {
