@@ -27,9 +27,9 @@ async function latestComments(reviewIds, hidden) {
   const map = new Map();
   if (!reviewIds.length) return map;
   const res = await pool.query(
-    `SELECT id, review_id, content, created_at, username, nombre, avatar_url
+    `SELECT id, review_id, content, created_at, username, nombre, apellido, avatar_url
      FROM (
-       SELECT c.id, c.review_id, c.content, c.created_at, u.username, u.nombre, u.avatar_url,
+       SELECT c.id, c.review_id, c.content, c.created_at, u.username, u.nombre, u.apellido, u.avatar_url,
               ROW_NUMBER() OVER (PARTITION BY c.review_id ORDER BY c.created_at DESC, c.id DESC) AS rn
        FROM review_comments c
        JOIN users u ON u.id = c.user_id

@@ -84,8 +84,6 @@ function ProfileSection({ token, user, onUserUpdate }) {
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [saving,        setSaving]        = useState(false);
 
-  const initials = ((form.nombre[0] ?? '') + (form.apellido[0] ?? '')).toUpperCase() || '?';
-
   function handleChange(e) {
     const { name, value } = e.target;
     setForm((p) => ({ ...p, [name]: value }));
@@ -173,9 +171,12 @@ function ProfileSection({ token, user, onUserUpdate }) {
                 <Image src={avatarUrl} alt="Avatar" width={80} height={80} className="object-cover w-full h-full" unoptimized />
               </div>
             ) : (
-              <div className="w-20 h-20 rounded-full bg-[#A855F7] flex items-center justify-center ring-2 ring-[#1A1A1A]">
-                <span className={`${anton.className} text-[#0A0A0A] text-2xl leading-none select-none`}>{initials}</span>
-              </div>
+              // Initials follow the form as it's typed (same placeholder as everywhere else).
+              <Avatar
+                user={{ nombre: form.nombre, apellido: form.apellido, username: user.username }}
+                size={80}
+                className="ring-2 ring-[#1A1A1A]"
+              />
             )}
             {avatarLoading && (
               <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center">

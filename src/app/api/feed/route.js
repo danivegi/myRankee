@@ -4,6 +4,7 @@ import pool from '@/lib/db';
 import { coverUrl } from '@/lib/igdb';
 import { cached, queryIGDBCached, TAGS, TTL } from '@/lib/cache';
 import { parseDbDate } from '@/lib/dateUtils';
+import { avatarInitials } from '@/lib/avatar-initials';
 
 // ── Spanish relative time ─────────────────────────────────────────────────────
 
@@ -301,7 +302,7 @@ export async function GET(request) {
           nombre:     row.nombre,
           apellido:   row.apellido,
           avatar_url: row.avatar_url,
-          initials:   row.nombre.charAt(0).toUpperCase() + (row.apellido?.charAt(0).toUpperCase() ?? ''),
+          initials:   avatarInitials(row),
         },
         game: gameMap[row.igdb_game_id] ?? { id: row.igdb_game_id, name: `Juego #${row.igdb_game_id}`, cover: null },
       };
@@ -349,7 +350,7 @@ export async function GET(request) {
       nombre:       u.nombre,
       apellido:     u.apellido,
       avatar_url:   u.avatar_url,
-      initials:     u.nombre.charAt(0).toUpperCase() + (u.apellido?.charAt(0).toUpperCase() ?? ''),
+      initials:     avatarInitials(u),
       review_count: u.review_count,
     }));
 

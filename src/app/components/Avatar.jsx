@@ -1,16 +1,16 @@
 import Image from 'next/image';
+import { inter } from '@/lib/fonts';
+import { avatarInitials } from '@/lib/avatar-initials';
 
-const COLORS = ['#A855F7', '#7C3AED', '#9333EA', '#6D28D9', '#8B5CF6'];
+/** Share of the avatar's size used by the initials (the app uses the same ratio). */
+const INITIALS_SCALE = 0.4;
 
-export function colorFor(str = '') {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h);
-  return COLORS[Math.abs(h) % COLORS.length];
-}
-
-/** `loading="eager"` for avatars in the first viewport (profile header); lazy elsewhere. */
+/**
+ * A user's photo, or a solid purple circle with their initials (white Inter bold, two letters: see
+ * `avatarInitials`). Same look as the mobile app's Avatar. `loading="eager"` for avatars in the first viewport
+ * (profile header); lazy elsewhere.
+ */
 export default function Avatar({ user, size = 40, className = '', loading }) {
-  const initial = ((user?.nombre ?? user?.username ?? '?').charAt(0)).toUpperCase();
   const px = `${size}px`;
 
   if (user?.avatar_url) {
@@ -33,15 +33,11 @@ export default function Avatar({ user, size = 40, className = '', loading }) {
 
   return (
     <div
-      className={`rounded-full flex items-center justify-center font-bold text-white flex-shrink-0 select-none ${className}`}
-      style={{
-        width:           px,
-        height:          px,
-        backgroundColor: colorFor(user?.username ?? ''),
-        fontSize:        `${Math.round(size * 0.4)}px`,
-      }}
+      className={`${inter.className} rounded-full bg-[#A855F7] flex items-center justify-center font-bold text-white leading-none flex-shrink-0 select-none ${className}`}
+      style={{ width: px, height: px, fontSize: `${Math.round(size * INITIALS_SCALE)}px` }}
+      aria-hidden="true"
     >
-      {initial}
+      {avatarInitials(user ?? {})}
     </div>
   );
 }

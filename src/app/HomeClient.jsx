@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { formatScore } from '@/lib/format-score';
-import Image from 'next/image';
+import Avatar from '@/app/components/Avatar';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import { anton } from '@/lib/fonts';
@@ -475,26 +475,11 @@ function Section({ title, subtitle, viewAllHref, delay, mounted, children }) {
 // ── Review Card ────────────────────────────────────────────────────────────────
 
 function ReviewCard({ item }) {
-  const initials =
-    (item.user.nombre?.charAt(0) ?? '?').toUpperCase() +
-    (item.user.apellido?.charAt(0)?.toUpperCase() ?? '');
 
   return (
     <div className="bg-[#111111] border border-[#1A1A1A] rounded-xl p-4 flex flex-col gap-3 hover:border-[#2A2A2A] transition-colors h-full">
       <div className="flex items-center gap-3">
-        {item.user.avatar_url ? (
-          <Image
-            src={item.user.avatar_url}
-            alt={item.user.username}
-            width={36}
-            height={36}
-            className="w-9 h-9 rounded-full object-cover flex-shrink-0"
-          />
-        ) : (
-          <div className="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center bg-[#7C3AED] text-white text-xs font-bold">
-            {initials}
-          </div>
-        )}
+        <Avatar user={item.user} size={36} />
         <div className="flex-1 min-w-0">
           <Link
             href={`/user/${item.user.username}`}

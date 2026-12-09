@@ -777,7 +777,7 @@ export default function GameInteractions({ gameId, gameData }) {
                   <div className="flex flex-col gap-3 py-4">
                     <div className="flex items-center gap-3">
                       <Link href={`/user/${r.username}`} className="flex-shrink-0">
-                        <Avatar user={{ username: r.username, nombre: r.nombre, avatar_url: r.avatar_url }} size={36} />
+                        <Avatar user={r} size={36} />
                       </Link>
                       <div className="flex flex-col gap-0.5">
                         <Link href={`/user/${r.username}`} className="text-white text-sm font-semibold hover:text-[#A855F7] transition-colors">

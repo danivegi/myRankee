@@ -40,7 +40,7 @@ export async function GET(request, { params }) {
 
   const res = await pool.query(
     `SELECT c.id, c.content, c.created_at,
-            u.username, u.nombre, u.avatar_url,
+            u.username, u.nombre, u.apellido, u.avatar_url,
             c.created_at::text AS cursor_t
      FROM review_comments c
      JOIN users u ON u.id = c.user_id
@@ -112,7 +112,7 @@ export async function POST(request, { params }) {
   );
 
   const userRow = await pool.query(
-    'SELECT username, nombre, avatar_url FROM users WHERE id = $1',
+    'SELECT username, nombre, apellido, avatar_url FROM users WHERE id = $1',
     [user.id]
   );
 

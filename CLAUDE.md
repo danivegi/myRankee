@@ -59,6 +59,12 @@
 ## Shared code
 
 - Star icons: `IconStar` / `IconStarHalf` in `src/app/components/icons.jsx` (pass size and colours explicitly).
+- **Avatars: always `src/app/components/Avatar.jsx`** (`user` = `{nombre, apellido, username, avatar_url}`). Without a
+  photo: solid `#A855F7` circle, white Inter bold initials at 0.4× the size, never Anton. Initials =
+  `avatarInitials` (`src/lib/avatar-initials.js`): nombre + apellido initials, else nombre's first two letters, else
+  the username's, else "?"; only letters/digits count (emojis and symbols skipped, accents kept via NFC). **The mobile
+  app has the same function and look (`src/lib/avatar-initials.ts`, `Avatar.tsx`): change both.** APIs that return a
+  user for an avatar send `apellido` too (comments, `latest_comments` included); the feed's `initials` field uses it.
 - `src/lib/security-log.js` (`logSecurityEvent`), `src/lib/notifications.js` (create/delete notifications, default
   preferences). `/user/edit` is a redirect to Ajustes → Perfil (`next.config.mjs`).
 - Reserved usernames (`BANNED_USERNAMES`, `api/auth/register/route.js`) include every fixed route under `/user/` and
