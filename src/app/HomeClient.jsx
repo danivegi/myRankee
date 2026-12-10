@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { formatScore } from '@/lib/format-score';
 import Avatar from '@/app/components/Avatar';
+import { CommunityScoreLine, Stars } from '@/app/components/CommunityScore';
 import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import { anton } from '@/lib/fonts';
@@ -35,22 +36,6 @@ function subscribeReducedMotion(onChange) {
 }
 function readReducedMotion() {
   return window.matchMedia(REDUCED_MOTION).matches;
-}
-
-// ── Stars ──────────────────────────────────────────────────────────────────────
-
-function Stars({ score, size = 14 }) {
-  if (!score) return null;
-  const items = [];
-  for (let i = 1; i <= 5; i++) {
-    const t = score >= i ? 'full' : score >= i - 0.5 ? 'half' : 'empty';
-    items.push(
-      <span key={i} className={t === 'empty' ? 'text-[#3F3F46]' : 'text-[#A855F7]'} style={{ fontSize: size }}>
-        {t === 'full' ? '★' : t === 'half' ? '½' : '☆'}
-      </span>
-    );
-  }
-  return <span className="flex items-center gap-px">{items}</span>;
 }
 
 // ── Skeleton ───────────────────────────────────────────────────────────────────
@@ -122,9 +107,10 @@ function HeroContent({ featured, active = true, onRate }) {
           {featured.summary.length > 200 ? featured.summary.slice(0, 200) + '…' : featured.summary}
         </p>
       )}
+      {/* Only games with ≥ 3 myRankee ratings get a score (the API sends null below), like the cards. */}
       {featured.average_score != null && (
         <div className="flex items-center gap-3 mb-6">
-          <Stars score={featured.average_score} size={18} />
+          <Stars score={featured.average_score} size={18} decorative />
           <span className="text-white font-bold text-base">{formatScore(featured.average_score)}</span>
           <span className="text-[#71717A] text-sm">{featured.total_ratings} valoraciones</span>
         </div>
@@ -330,7 +316,7 @@ function FeaturedCarousel({ slides, loading, fromServer, onRate, rating = false 
 }
 
 // ── Game Card ──────────────────────────────────────────────────────────────────
-// scoreInfo: { score: number, community?: boolean, total?: number }
+// scoreInfo: { score: number, community?: boolean, total?: number } — the myRankee community score (CommunityScoreLine)
 
 // `eager`: the first covers of the first row, which peek into the first viewport on phones (not lazy, but
 // normal priority: the hero image is the LCP).
@@ -365,15 +351,7 @@ function GameCard({ game, subtitle, badge, scoreInfo, eager = false }) {
           {game.name}
         </span>
         {scoreInfo ? (
-          <div className="flex items-center gap-1 flex-wrap">
-            <Stars score={scoreInfo.score} size={11} />
-            <span className="text-[#71717A] text-[11px]">{formatScore(scoreInfo.score)}</span>
-            {scoreInfo.community && (
-              <span className="px-1.5 py-px rounded-full bg-[#A855F7]/20 text-[#A855F7] text-[9px] font-bold leading-none">
-                Comunidad
-              </span>
-            )}
-          </div>
+          <CommunityScoreLine score={scoreInfo.score} />
         ) : subtitle ? (
           <span className="text-[#71717A] text-[11px] leading-snug">{subtitle}</span>
         ) : null}

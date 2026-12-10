@@ -2,6 +2,7 @@ import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { coverUrl } from '@/lib/igdb';
 import { queryIGDBCached } from '@/lib/cache';
+import { addCommunityScores } from '@/lib/community-snapshot';
 import { checkSharedRateLimit, checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, listSchema, validationErrorResponse } from '@/lib/validation';
 import { sanitizeText } from '@/lib/sanitize';
@@ -56,7 +57,7 @@ export async function GET(request, { params }) {
     try {
       const igdbGames = await queryIGDBCached(
         'games',
-        `fields id,name,cover.image_id,rating;
+        `fields id,name,cover.image_id;
          where id = (${gameIds.join(',')});
          limit 100;`
       );
@@ -69,10 +70,11 @@ export async function GET(request, { params }) {
             igdb_game_id: g.id,
             name: g.name,
             cover: g.cover?.image_id ? coverUrl(g.cover.image_id, 'cover_big') : null,
-            rating: g.rating ? Math.round((g.rating / 20) * 10) / 10 : null,
           };
         })
         .filter(Boolean);
+      // The myRankee community score of each game (cached snapshot, no query per game); never IGDB's rating.
+      games = await addCommunityScores(games, 'igdb_game_id');
     } catch {
       // games stays empty
     }

@@ -107,6 +107,15 @@
     combination. "Now" is the end of the current UTC day (next midnight, `endOfUtcDay`): today's releases are included
     and those queries stay cacheable all day. `queryIGDB` retries a 429 once after 1 s. A new rating moves the search order within ~5 min; if the
     snapshot refreshes while someone pages, a game can repeat/skip at a tier boundary (the app drops repeated ids).
+- **Game cards never show IGDB's rating** (web and app). They show the **myRankee community score** — plain mean
+  (1 decimal) + number of ratings — only for games with ≥ `MIN_RATINGS` ratings (`communityScore()` in
+  `community-ranking.js`), otherwise no score (the year / genre instead). Where: home rows (`source: 'community'` from
+  `top-rated` / `by-genre`), the home carousel (stars + number + "N valoraciones"; `discover-featured.js`), search
+  results (`/api/games/search`) and the list detail (`GET /api/lists/:id`, `games[]`). Search and lists get
+  `average_score` / `total_ratings` (null below the threshold) from the cached ratings snapshot
+  (`addCommunityScores`, no query per game: can lag a new rating by ~5 min). UI: `src/app/components/CommunityScore.jsx`
+  (`Stars`, `CommunityScoreLine` = stars + number + "Comunidad" pill). Pickers (add to list, Top 5) show no score.
+  The game page shows the live community score (`/api/games/:id/stats`) + your own rating.
 
 - `RatingModal` (`src/app/components/RatingModal.jsx`) is the one "Puntuar juego" modal: the game page
   (`GameInteractions`) and the home hero (`QuickRateModal`, which prefills it from `/api/ratings` + the first page of

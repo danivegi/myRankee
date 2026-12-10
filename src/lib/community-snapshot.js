@@ -2,7 +2,7 @@ import pool from '@/lib/db';
 import { cached, TAGS, TTL } from '@/lib/cache';
 import { queryIGDB } from '@/lib/igdb';
 import { chunk } from '@/lib/search-ranking';
-import { MIN_RATINGS } from '@/lib/community-ranking';
+import { communityStats, MIN_RATINGS, withCommunityScores } from '@/lib/community-ranking';
 
 // Server-side inputs of the community-aware search sorts (src/lib/search-ranking.js), cached for a few minutes
 // (TTL.leaderboard) like the home leaderboards: every page of one search uses the same snapshot, so pages don't
@@ -27,6 +27,22 @@ export const loadRatingsSnapshot = cached(
   ['community-ratings-snapshot-v1'],
   { revalidate: TTL.leaderboard, tags: [TAGS.communityRatings] }
 );
+
+/**
+ * `games` with their community score (`average_score` / `total_ratings`, see `communityScore`) from the cached
+ * snapshot: no query per game. Can lag a new rating by a few minutes, like the home rows. If the snapshot can't be
+ * read the games keep null scores (a search or a list never fails because of it).
+ */
+export async function addCommunityScores(games, idKey = 'id') {
+  if (!games.length) return games;
+  let stats = null;
+  try {
+    stats = communityStats(await loadRatingsSnapshot());
+  } catch (err) {
+    console.error('[community-snapshot]', err);
+  }
+  return withCommunityScores(games, stats, idKey);
+}
 
 const IGDB_MAX_IDS = 500;
 

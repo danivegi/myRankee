@@ -3,7 +3,7 @@ import { translateGenre, translatePlatform } from '@/lib/translations';
 import pool from '@/lib/db';
 import { optionalUser } from '@/lib/auth';
 import { communityStats, byRatingsCount, byWeightedRating } from '@/lib/community-ranking';
-import { countGamesCached, loadRatingsSnapshot, rankedGamesMatching } from '@/lib/community-snapshot';
+import { addCommunityScores, countGamesCached, loadRatingsSnapshot, rankedGamesMatching } from '@/lib/community-snapshot';
 import {
   byRelevanceWithoutText,
   byScore,
@@ -138,6 +138,9 @@ async function pageOf(ordered, page) {
   return { games, total, page, has_more: offset + PAGE_SIZE < total, page_size: PAGE_SIZE };
 }
 
+/** A page of results, each game with its myRankee community score (`average_score` / `total_ratings`, or null). */
+const pageResponse = async (body) => Response.json({ ...body, games: await addCommunityScores(body.games) });
+
 const searchFailed = () =>
   Response.json({ error: 'No se ha podido completar la búsqueda. Inténtalo de nuevo.' }, { status: 502 });
 
@@ -200,7 +203,8 @@ async function tieredFilterPage(whereStr, sortKey, page) {
 
 /**
  * GET /api/games/search?q=&page=&sort_by=&…filters
- * → { games, total, page, has_more, page_size } — 25 games per page.
+ * → { games, total, page, has_more, page_size } — 25 games per page. Each game: id, name, cover, genres, platforms,
+ * year + its myRankee community score (`average_score` / `total_ratings`: ≥ MIN_RATINGS ratings, else null).
  * sort_by: relevancia (default) | puntuacion | recientes | nombre, applied to the whole result set.
  */
 export async function GET(request) {
@@ -285,7 +289,7 @@ export async function GET(request) {
       const whereStr   = [...baseClauses, `id = (${backlogIds.join(',')})`].join(' & ');
       const candidates = (await queryIGDB('games', `${SORT_FIELDS}; where ${whereStr}; limit ${MAX_CANDIDATES};`)) ?? [];
       const compare    = await candidateComparator(sortKey, '');
-      return Response.json(await pageOf([...candidates].sort(compare), page));
+      return pageResponse(await pageOf([...candidates].sort(compare), page));
     }
 
     // ── CASE B: text search ─────────────────────────────────────────────────
@@ -319,14 +323,14 @@ export async function GET(request) {
         }
       }
 
-      return Response.json(await pageOf(candidates, page));
+      return pageResponse(await pageOf(candidates, page));
     }
 
     // ── CASE C: filter-only, no text ────────────────────────────────────────
     // Can match thousands of games: IGDB sorts and pages (offset); `total` from games/count.
     const whereStr = baseClauses.join(' & ');
     if (sortKey === 'relevancia' || sortKey === 'puntuacion') {
-      return Response.json(await tieredFilterPage(whereStr, sortKey, page));
+      return pageResponse(await tieredFilterPage(whereStr, sortKey, page));
     }
 
     const [resultsRes, countRes] = await Promise.allSettled([
@@ -337,7 +341,7 @@ export async function GET(request) {
 
     const games = (resultsRes.value ?? []).map(mapGame);
     const total = countRes.status === 'fulfilled' ? (countRes.value?.count ?? null) : null;
-    return Response.json({
+    return pageResponse({
       games,
       total,
       page,

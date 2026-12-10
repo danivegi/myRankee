@@ -2,6 +2,7 @@ import pool from '@/lib/db';
 import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
 import { cached, TAGS, TTL } from '@/lib/cache';
+import { MIN_RATINGS } from '@/lib/community-ranking';
 
 const GENRE_IDS = {
   rpg:         12,
@@ -37,10 +38,10 @@ const loadGenre = cached(async (genreId) => {
            COUNT(*)::int                 AS total_ratings
     FROM ratings
     GROUP BY igdb_game_id
-    HAVING COUNT(*) >= 3
+    HAVING COUNT(*) >= $1
     ORDER BY AVG(score) DESC, COUNT(*) DESC
     LIMIT 200
-  `);
+  `, [MIN_RATINGS]);
 
   const communityMap = Object.fromEntries(
     communityRes.rows.map(r => [

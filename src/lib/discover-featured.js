@@ -3,6 +3,7 @@ import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
 import { getTranslatedSummary } from '@/lib/game-translations';
 import { cached, TAGS, TTL } from '@/lib/cache';
+import { communityScore } from '@/lib/community-ranking';
 
 /**
  * Inicio "Destacados de la semana" (6 games). Shared by GET /api/discover/featured (app + web fallback)
@@ -18,8 +19,8 @@ function mapGame(g, stats) {
     screenshots:   (g.screenshots ?? []).slice(0, 3).map(s => coverUrl(s.image_id, 'original')),
     summary:       g.summary ?? null,
     genres:        g.genres?.map(gn => translateGenre(gn.name)) ?? [],
-    average_score: stats?.avgScore ?? null,
-    total_ratings: stats?.total    ?? null,
+    // Shown only with ≥ MIN_RATINGS ratings, like the home cards (otherwise both null → no score on the slide).
+    ...communityScore(stats?.total, stats?.mean),
   };
 }
 
@@ -87,15 +88,15 @@ export const loadFeatured = cached(async () => {
     try {
       const res = await pool.query(
         `SELECT igdb_game_id,
-                ROUND(AVG(score)::numeric, 1) AS avg_score,
-                COUNT(*)::int                 AS total
+                AVG(score)::float AS mean,
+                COUNT(*)::int     AS total
          FROM   ratings
          WHERE  igdb_game_id = ANY($1)
          GROUP  BY igdb_game_id`,
         [candidateIds]
       );
       for (const r of res.rows)
-        statsById.set(r.igdb_game_id, { avgScore: parseFloat(r.avg_score), total: r.total });
+        statsById.set(r.igdb_game_id, { mean: r.mean, total: r.total });
     } catch { /* non-fatal */ }
   }
 
@@ -150,4 +151,4 @@ export const loadFeatured = cached(async () => {
   }
 
   return result;
-}, ['discover-featured'], { revalidate: TTL.discover, tags: [TAGS.discover] });
+}, ['discover-featured-v2'], { revalidate: TTL.discover, tags: [TAGS.discover] });

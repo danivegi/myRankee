@@ -12,6 +12,7 @@ import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import Navbar from '@/app/components/Navbar';
 import Avatar from '@/app/components/Avatar';
+import { CommunityScoreLine } from '@/app/components/CommunityScore';
 import ReportModal from '@/app/components/ReportModal';
 
 
@@ -734,6 +735,8 @@ export default function ListDetailPage({ params }) {
                   <Link href={`/game/${game.igdb_game_id}`} className="text-white text-xs font-medium leading-snug line-clamp-2 hover:text-[#A855F7] transition-colors">
                     {game.name}
                   </Link>
+                  {/* myRankee community score (≥ 3 ratings, from the API); never IGDB's rating */}
+                  <CommunityScoreLine score={game.average_score} />
                 </div>
               </div>
             ))}

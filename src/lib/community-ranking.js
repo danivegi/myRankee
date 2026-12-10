@@ -39,6 +39,24 @@ export function communityStats(snapshot) {
 /** Whether a game has enough ratings for the community tier. */
 export const isRanked = (stats) => (stats?.votes ?? 0) >= MIN_RATINGS;
 
+/**
+ * The community score a game card shows (home rows, featured carousel, search results, list detail — web and app):
+ * the plain mean rounded to one decimal + the number of ratings, only with ≥ MIN_RATINGS ratings; otherwise both
+ * null and the card shows no score. Never IGDB's rating.
+ */
+export function communityScore(votes, mean) {
+  if (!((votes ?? 0) >= MIN_RATINGS) || !Number.isFinite(mean)) return { average_score: null, total_ratings: null };
+  return { average_score: Math.round(mean * 10) / 10, total_ratings: votes };
+}
+
+/** `games` with `average_score` / `total_ratings` from `communityStats()` (`idKey` = the field holding the IGDB id). */
+export function withCommunityScores(games, stats, idKey = 'id') {
+  return games.map((g) => {
+    const s = stats?.get(g[idKey]);
+    return { ...g, ...communityScore(s?.votes, s?.mean) };
+  });
+}
+
 /** Community tier order for "Puntuación": WR, then more ratings, then the lowest id (a total order). */
 export function byWeightedRating(stats) {
   return (a, b) => {

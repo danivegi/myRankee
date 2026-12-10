@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { loginUrl } from '@/lib/login-redirect';
 import { commitTypedYear } from '@/lib/year-range';
 import Avatar from '@/app/components/Avatar';
+import { CommunityScoreLine } from '@/app/components/CommunityScore';
 import Slider from 'rc-slider';
 import 'rc-slider/assets/index.css';
 import Navbar from '@/app/components/Navbar';
@@ -479,6 +480,8 @@ function GameCard({ game, index }) {
           {game.genres[0] && game.year && <span className="text-[#71717A] text-xs">•</span>}
           {game.year && <span className="text-[#71717A] font-mono text-[11px]">{game.year}</span>}
         </div>
+        {/* myRankee community score (≥ 3 ratings, from the API); never IGDB's rating */}
+        <CommunityScoreLine score={game.average_score} />
       </div>
       {topPlatforms.length > 0 && (
         <div className="hidden sm:flex flex-col items-end gap-0.5 flex-shrink-0">
@@ -575,6 +578,7 @@ function GridCard({ game }) {
           {game.genres[0] && game.year && <span className="text-[#71717A] text-[10px]">•</span>}
           {game.year && <span className="text-[#71717A] font-mono text-[10px]">{game.year}</span>}
         </div>
+        <CommunityScoreLine score={game.average_score} />
       </div>
     </Link>
   );
