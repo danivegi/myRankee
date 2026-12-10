@@ -2,6 +2,17 @@ import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre, translatePlatform } from '@/lib/translations';
 import pool from '@/lib/db';
 import { optionalUser } from '@/lib/auth';
+import { communityStats, byRatingsCount, byWeightedRating } from '@/lib/community-ranking';
+import { countGamesCached, loadRatingsSnapshot, rankedGamesMatching } from '@/lib/community-snapshot';
+import {
+  byRelevanceWithoutText,
+  byScore,
+  byTextRelevance,
+  MIN_IGDB_RATING_COUNT,
+  pageSlices,
+  endOfUtcDay,
+  tiersTotal,
+} from '@/lib/search-ranking';
 
 const PAGE_SIZE = 25;
 
@@ -49,6 +60,8 @@ const GENRE_CONDITIONS = {
   'Terror':     'themes = (19)',
 };
 
+// "Puntuación mínima" (min_rating): stars → IGDB total_rating ≥ these values, the same score the "Puntuación"
+// sort uses (IGDB users + critics).
 const RATING_THRESHOLD = { '5': 90, '4': 80, '3': 60, '2': 40, '1': 20 };
 
 const FIELDS = 'fields id,name,cover.image_id,rating,total_rating,total_rating_count,genres.name,platforms.name,first_release_date';
@@ -56,6 +69,7 @@ const FIELDS = 'fields id,name,cover.image_id,rating,total_rating,total_rating_c
 // ── Sorting ───────────────────────────────────────────────────────────────────
 // sort_by: the web sends the lowercased chip label (relevancia, puntuación, recientes, nombre).
 // Accents and case are ignored; anything else means relevancia.
+// "Relevancia" and "Puntuación" mix myRankee ratings with IGDB data: see src/lib/search-ranking.js.
 const SORTS = ['relevancia', 'puntuacion', 'recientes', 'nombre'];
 
 function parseSort(raw) {
@@ -63,20 +77,20 @@ function parseSort(raw) {
   return SORTS.includes(key) ? key : 'relevancia';
 }
 
-// IGDB sort clause per option. Relevance = popularity (total_rating_count) for text matches; for
-// filter-only and backlog lists it stays IGDB's `rating` (as before).
+// IGDB sort of the text query's 500-game candidate fetch, and of the unchanged filter-only sorts. "Relevancia" and
+// "Puntuación" fetch the 500 most popular matches (by IGDB ratings count) and order them here: fetching by
+// total_rating would fill the 500 with barely rated games.
 const IGDB_SORT = {
   relevancia: 'total_rating_count desc',
-  puntuacion: 'total_rating desc',
+  puntuacion: 'total_rating_count desc',
   recientes:  'first_release_date desc',
   nombre:     'name asc',
 };
-const LIST_RELEVANCE_SORT = 'rating desc';
 
 // Text and backlog searches rank a bounded candidate set here, with a TOTAL order (ties → IGDB id),
 // then page through it: pages never overlap or skip, and `total` is exactly what can be paged.
 const MAX_CANDIDATES = 500; // IGDB's max `limit`
-const SORT_FIELDS = 'fields id,name,rating,total_rating,total_rating_count,first_release_date';
+const SORT_FIELDS = 'fields id,name,rating,total_rating,total_rating_count,first_release_date,game_type';
 
 const byId = (a, b) => a.id - b.id;
 
@@ -91,29 +105,36 @@ function descBy(field) {
 }
 
 const COMPARATORS = {
-  relevancia: descBy('total_rating_count'),
-  puntuacion: descBy('total_rating'),
   recientes:  descBy('first_release_date'),
   nombre:     (a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'es', { sensitivity: 'base' }) || byId(a, b),
 };
+
+/** The in-memory order of a candidate set (text and backlog searches). */
+async function candidateComparator(sortKey, q) {
+  if (sortKey === 'recientes' || sortKey === 'nombre') return COMPARATORS[sortKey];
+  const stats = communityStats(await loadRatingsSnapshot());
+  if (sortKey === 'puntuacion') return byScore(stats);
+  return q ? byTextRelevance(q, stats) : byRelevanceWithoutText(stats);
+}
 
 function dedupeById(games) {
   const seen = new Set();
   return games.filter((g) => (seen.has(g.id) ? false : seen.add(g.id)));
 }
 
+/** Full game fields for `ids`, in that order (one IGDB request; a game IGDB doesn't return is dropped). */
+async function gamesByIds(ids) {
+  if (!ids.length) return [];
+  const full = await queryIGDB('games', `${FIELDS}; where id = (${ids.join(',')}); limit ${ids.length};`);
+  const byIdMap = new Map((full ?? []).map((g) => [g.id, g]));
+  return ids.map((id) => byIdMap.get(id)).filter(Boolean).map(mapGame);
+}
+
 /** One page of an already ordered candidate list, with full game fields (one IGDB request). */
 async function pageOf(ordered, page) {
   const total  = ordered.length;
   const offset = (page - 1) * PAGE_SIZE;
-  const ids    = ordered.slice(offset, offset + PAGE_SIZE).map((g) => g.id);
-
-  let games = [];
-  if (ids.length) {
-    const full = await queryIGDB('games', `${FIELDS}; where id = (${ids.join(',')}); limit ${ids.length};`);
-    const byIdMap = new Map((full ?? []).map((g) => [g.id, g]));
-    games = ids.map((id) => byIdMap.get(id)).filter(Boolean).map(mapGame);
-  }
+  const games  = await gamesByIds(ordered.slice(offset, offset + PAGE_SIZE).map((g) => g.id));
   return { games, total, page, has_more: offset + PAGE_SIZE < total, page_size: PAGE_SIZE };
 }
 
@@ -132,6 +153,52 @@ function mapGame(g) {
 }
 
 /**
+ * Filter-only "Relevancia" / "Puntuación": consecutive tiers paged as one list (`pageSlices`).
+ *   tier 0 = the myRankee tier matching the filters (ordered here from the ratings snapshot),
+ *   then IGDB tiers that exclude those ids, each sorted and paged by IGDB (`offset`) and counted (cached).
+ * Only the last tier's count may fail (→ total null); any other failure fails the search.
+ */
+async function tieredFilterPage(whereStr, sortKey, page) {
+  const offset = (page - 1) * PAGE_SIZE;
+  const [snapshot, matching] = await Promise.all([loadRatingsSnapshot(), rankedGamesMatching(whereStr)]);
+  const stats = communityStats(snapshot);
+  const community = [...matching].sort(sortKey === 'puntuacion' ? byWeightedRating(stats) : byRatingsCount(stats));
+
+  const exclude = community.length ? ` & id != (${community.join(',')})` : '';
+  const rest = `${whereStr}${exclude}`;
+  const igdbTiers = sortKey === 'puntuacion'
+    ? [
+        { where: `${rest} & total_rating != null & total_rating_count >= ${MIN_IGDB_RATING_COUNT}`, sort: 'total_rating desc' },
+        { where: `${rest} & (total_rating = null | total_rating_count = null | total_rating_count < ${MIN_IGDB_RATING_COUNT})`, sort: 'total_rating_count desc' },
+      ]
+    : [{ where: rest, sort: 'total_rating_count desc' }];
+
+  const countResults = await Promise.allSettled(igdbTiers.map((t) => countGamesCached(t.where)));
+  const igdbCounts = countResults.map((r) => (r.status === 'fulfilled' ? r.value : null));
+  if (igdbCounts.slice(0, -1).some((c) => c == null)) throw new Error('tier count failed');
+  const counts = [community.length, ...igdbCounts];
+
+  const slices = pageSlices(counts, offset, PAGE_SIZE);
+  const parts = await Promise.all(
+    slices.map(async ({ tier, offset: inner, limit }) => {
+      if (tier === 0) return gamesByIds(community.slice(inner, inner + limit));
+      const { where, sort } = igdbTiers[tier - 1];
+      const rows = await queryIGDB('games', `${FIELDS}; where ${where}; sort ${sort}; limit ${limit}; offset ${inner};`);
+      return (rows ?? []).map(mapGame);
+    })
+  );
+  const games = dedupeById(parts.flat());
+  const total = tiersTotal(counts);
+  return {
+    games,
+    total,
+    page,
+    has_more: total != null ? offset + PAGE_SIZE < total : games.length === PAGE_SIZE,
+    page_size: PAGE_SIZE,
+  };
+}
+
+/**
  * GET /api/games/search?q=&page=&sort_by=&…filters
  * → { games, total, page, has_more, page_size } — 25 games per page.
  * sort_by: relevancia (default) | puntuacion | recientes | nombre, applied to the whole result set.
@@ -139,7 +206,9 @@ function mapGame(g) {
 export async function GET(request) {
   const { searchParams } = request.nextUrl;
   const q   = searchParams.get('q')?.trim() ?? '';
-  const now = Math.floor(Date.now() / 1000);
+  // The end of today (next midnight UTC): today's releases are included and "already released" is the same all day,
+  // so the IGDB queries (and their caches) are stable.
+  const now = endOfUtcDay();
 
   const page    = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10) || 1);
   const offset  = (page - 1) * PAGE_SIZE;
@@ -180,7 +249,7 @@ export async function GET(request) {
   if (platformIds.length > 0)     baseClauses.push(`platforms = (${platformIds.join(',')})`);
   if (!isNaN(yearFrom))           baseClauses.push(`first_release_date >= ${Math.floor(new Date(`${yearFrom}-01-01T00:00:00Z`).getTime() / 1000)}`);
   if (!isNaN(yearTo))             baseClauses.push(`first_release_date <= ${Math.floor(new Date(`${yearTo}-12-31T23:59:59Z`).getTime() / 1000)}`);
-  if (ratingThreshold)            baseClauses.push(`rating >= ${ratingThreshold}`);
+  if (ratingThreshold)            baseClauses.push(`total_rating >= ${ratingThreshold}`);
   if (genreConditions.length > 0) baseClauses.push(`(${genreConditions.join(' | ')})`);
   if (companyIds.length === 1)    baseClauses.push(`involved_companies.company = (${companyIds[0]})`);
   else if (companyIds.length > 1) baseClauses.push(`(${companyIds.map((id) => `involved_companies.company = (${id})`).join(' | ')})`);
@@ -215,17 +284,17 @@ export async function GET(request) {
 
       const whereStr   = [...baseClauses, `id = (${backlogIds.join(',')})`].join(' & ');
       const candidates = (await queryIGDB('games', `${SORT_FIELDS}; where ${whereStr}; limit ${MAX_CANDIDATES};`)) ?? [];
-      const compare    = sortKey === 'relevancia' ? descBy('rating') : COMPARATORS[sortKey];
+      const compare    = await candidateComparator(sortKey, '');
       return Response.json(await pageOf([...candidates].sort(compare), page));
     }
 
     // ── CASE B: text search ─────────────────────────────────────────────────
     // Two IGDB queries make the candidate set:
-    //   name ~ *"..."*  case-insensitive substring (up to 500, best first by the chosen sort);
+    //   name ~ *"..."*  case-insensitive substring (up to 500: the most popular, or by date / name);
     //   search "..."    IGDB full-text index: normalises punctuation, so "repo" finds "R.E.P.O."
     //                   (25, in IGDB's relevance order).
-    // Relevance keeps the full-text matches first (as before), then the other substring matches by
-    // popularity; the other sorts order the whole union. The backlog filter applies to the whole set.
+    // The union is ordered here (title match tiers for relevance, see search-ranking.js); the backlog filter
+    // applies to the whole set.
     if (hasText) {
       const safeQ    = q.replace(/[*"\\]/g, '');
       const whereStr = [`name ~ *"${safeQ}"*`, ...baseClauses].join(' & ');
@@ -236,19 +305,11 @@ export async function GET(request) {
       ]);
       if (substringRes.status === 'rejected' && nativeRes.status === 'rejected') return searchFailed();
 
-      const substringGames = substringRes.status === 'fulfilled' ? dedupeById(substringRes.value ?? []) : [];
-      const nativeGames    = nativeRes.status    === 'fulfilled' ? dedupeById(nativeRes.value ?? []) : [];
+      const substringGames = substringRes.status === 'fulfilled' ? substringRes.value ?? [] : [];
+      const nativeGames    = nativeRes.status    === 'fulfilled' ? nativeRes.value ?? [] : [];
 
-      let candidates;
-      if (sortKey === 'relevancia') {
-        const nativeIds = new Set(nativeGames.map((g) => g.id));
-        candidates = [
-          ...nativeGames,
-          ...substringGames.filter((g) => !nativeIds.has(g.id)).sort(COMPARATORS.relevancia),
-        ];
-      } else {
-        candidates = dedupeById([...nativeGames, ...substringGames]).sort(COMPARATORS[sortKey]);
-      }
+      const compare = await candidateComparator(sortKey, q);
+      let candidates = dedupeById([...nativeGames, ...substringGames]).sort(compare);
 
       if (hasBacklogFilter) {
         const userId = await getUserId();
@@ -262,11 +323,14 @@ export async function GET(request) {
     }
 
     // ── CASE C: filter-only, no text ────────────────────────────────────────
-    // Can match thousands of games: IGDB sorts and pages it (offset); `total` from games/count.
+    // Can match thousands of games: IGDB sorts and pages (offset); `total` from games/count.
     const whereStr = baseClauses.join(' & ');
-    const igdbSort = sortKey === 'relevancia' ? LIST_RELEVANCE_SORT : IGDB_SORT[sortKey];
+    if (sortKey === 'relevancia' || sortKey === 'puntuacion') {
+      return Response.json(await tieredFilterPage(whereStr, sortKey, page));
+    }
+
     const [resultsRes, countRes] = await Promise.allSettled([
-      queryIGDB('games', `${FIELDS}; where ${whereStr}; sort ${igdbSort}; limit ${PAGE_SIZE}; offset ${offset};`),
+      queryIGDB('games', `${FIELDS}; where ${whereStr}; sort ${IGDB_SORT[sortKey]}; limit ${PAGE_SIZE}; offset ${offset};`),
       queryIGDB('games/count', `where ${whereStr};`),
     ]);
     if (resultsRes.status === 'rejected') return searchFailed();

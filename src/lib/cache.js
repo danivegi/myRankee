@@ -24,6 +24,7 @@ export const TAGS = {
   igdb: 'igdb',
   discover: 'discover',
   lists: 'lists',
+  communityRatings: 'community-ratings',
   gameStats: (gameId) => `game-stats:${gameId}`,
 };
 

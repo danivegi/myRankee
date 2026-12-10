@@ -82,6 +82,31 @@
   in SQL by an IMDb-style weighted average `WR = v/(v+m)·R + m/(v+m)·C` (m = `MIN_RATINGS`, C = mean of every
   rating), then more ratings, then id; the response keeps that order (never IGDB's) and shows the plain average
   (`average_score`) + `total_ratings`. Up to 10, filled with IGDB top-rated games (`source: 'igdb'`). Cached 5 min.
+  `MIN_RATINGS` and the formula (`weightedRating` / `weightedRatingSql`) live in `src/lib/community-ranking.js`,
+  shared with the search sorts.
+- **Game search sorts** (`/api/games/search`, the same for the web and the app; ordering in `src/lib/search-ranking.js`,
+  pure, tested with `npm test` = `node --test src/lib/__tests__/*.test.mjs`, no dependencies):
+  - **Puntuación**: (1) myRankee tier — games with ≥ `MIN_RATINGS` ratings, by WR; (2) IGDB games with
+    `total_rating_count ≥ MIN_IGDB_RATING_COUNT` (20), by `total_rating`; (3) the rest, by `total_rating_count`.
+  - **Relevancia without text** (filters only): (1) myRankee tier by number of ratings (then WR); (2) the rest by IGDB
+    popularity (`total_rating_count`).
+  - **Relevancia with text**: title-match tiers on normalized titles (no case/accents/punctuation: "repo" =
+    "R.E.P.O."): exact (only if the game has ≥ 5 IGDB ratings or any myRankee rating), whole words, word prefix,
+    substring, IGDB full-text only. Inside a tier: DLC / Expansion / Bundle / Pack (IGDB `game_type` 1, 2, 3, 13) last,
+    then popularity = `log10(1 + total_rating_count) + 2·log10(1 + myRankee ratings)` (every rating counts), then id.
+  - Games with 1–2 myRankee ratings are never excluded: they're ordered with the IGDB games. **Recientes / Nombre**
+    unchanged. **min_rating** ("Puntuación mínima") filters on `total_rating` (IGDB users + critics), the field the
+    Puntuación sort uses.
+  - Text and backlog searches order their ≤ 500 candidates in memory (text candidates = the 500 most popular substring
+    matches + IGDB's 25 full-text hits). **Filter-only** Relevancia / Puntuación page consecutive tiers as one list
+    (`pageSlices`: no duplicates or gaps across pages): tier 1 = the myRankee-tier games that match the filters (IGDB
+    `where <filters> & id = (…)` in 500-id batches, `rankedGamesMatching`), then IGDB tiers with
+    `id != (those ids)`, each sorted/paged by IGDB and counted with `games/count`.
+  - Caches (`src/lib/community-snapshot.js`, 5 min = `TTL.leaderboard`, tag `community-ratings`): the ratings snapshot
+    (`{id, votes, mean}` of every rated game + the global mean), the step-1 matches and the tier counts per filter
+    combination. "Now" is the end of the current UTC day (next midnight, `endOfUtcDay`): today's releases are included
+    and those queries stay cacheable all day. `queryIGDB` retries a 429 once after 1 s. A new rating moves the search order within ~5 min; if the
+    snapshot refreshes while someone pages, a game can repeat/skip at a tier boundary (the app drops repeated ids).
 
 - `RatingModal` (`src/app/components/RatingModal.jsx`) is the one "Puntuar juego" modal: the game page
   (`GameInteractions`) and the home hero (`QuickRateModal`, which prefills it from `/api/ratings` + the first page of

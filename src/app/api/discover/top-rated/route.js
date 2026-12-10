@@ -2,20 +2,20 @@ import pool from '@/lib/db';
 import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
 import { cached, TAGS, TTL } from '@/lib/cache';
+import { MIN_RATINGS, weightedRatingSql } from '@/lib/community-ranking';
 
 // "Mejor puntuados por la comunidad": a global leaderboard, the same for everyone. Shared server
 // cache with a short TTL (served stale while it refreshes), not expired on every rating: one rating
 // rarely moves it, and recomputing means IGDB calls. At most ~5 minutes behind.
 
-/** Ratings a game needs to enter the community ranking; also `m` in the weighted average below. */
-const MIN_RATINGS = 3;
+// MIN_RATINGS (ratings a game needs to enter the community ranking; also `m` in the weighted average) and the
+// weighted average itself are shared with the search sorts: src/lib/community-ranking.js.
 const TOP_SIZE = 10;
 
 const load = cached(
   async () => {
     // ── Step 1: community top-rated ───────────────────────────────────────────
-    // Ordered by an IMDb-style weighted (Bayesian) average, so a game with 3 perfect scores doesn't beat one with
-    // 40 ratings averaging 4.8:  WR = v/(v+m)·R + m/(v+m)·C
+    // Ordered by the weighted (Bayesian) average of community-ranking.js:  WR = v/(v+m)·R + m/(v+m)·C
     //   R = the game's mean, v = its number of ratings, m = MIN_RATINGS, C = the mean of every community rating.
     // WR only orders the list: the card shows the plain average (average_score) and total_ratings.
     // Ties: more ratings first, then the lowest id (a stable order).
@@ -33,8 +33,7 @@ const load = cached(
               g.votes::int              AS total_ratings
        FROM per_game g CROSS JOIN overall o
        WHERE g.votes >= $1
-       ORDER BY (g.votes::numeric / (g.votes + $1)) * g.mean
-                + ($1::numeric / (g.votes + $1)) * o.mean DESC,
+       ORDER BY ${weightedRatingSql({ votes: 'g.votes', mean: 'g.mean', globalMean: 'o.mean', m: '$1' })} DESC,
                 g.votes DESC,
                 g.igdb_game_id ASC
        LIMIT $2`,
