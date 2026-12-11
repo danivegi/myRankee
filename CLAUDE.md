@@ -67,6 +67,16 @@
   user for an avatar send `apellido` too (comments, `latest_comments` included); the feed's `initials` field uses it.
 - `src/lib/security-log.js` (`logSecurityEvent`), `src/lib/notifications.js` (create/delete notifications, default
   preferences). `/user/edit` is a redirect to Ajustes → Perfil (`next.config.mjs`).
+- **Achievements** (`src/lib/achievement-unlock.js` = catalogue + logic, db and logger injected, `npm test`;
+  `src/lib/achievements.js` `checkAndUnlockAchievements(userId)` = the same on the real pool): counts per requirement
+  type → inserts the earned ones into `user_achievements` + an `achievement` notification each →
+  `[{key, title, tier}]` = the response's `new_achievements` (ratings, reviews, backlog, **list creation**) → the
+  "¡Logro desbloqueado!" toasts (`fireAchievementToasts` in `ToastProvider.jsx`; the app's `showAchievements`). Follows
+  and likes unlock the *other* user's (notification only) inside `after()` from `next/server` — never a floating
+  promise, which serverless can cut off after the response. **It never throws, but logs every failure**
+  (`console.error('[achievements] …')`): don't wrap it in empty catches. `user_achievements` has **no `id` column**
+  (PK user_id + achievement_id): `RETURNING id` failed every unlock from 2026-11-23 to the fix, silently; a test now
+  checks the inserts against `db/schema.sql`. Backfill for that window: `db/migrations/005-achievements-backfill.sql`.
 - Search page year filter (`search/page.js` `YearRangeSlider`): the rc-slider plus two editable boxes ("Año desde" /
   "Año hasta", numeric keyboard, 4 digits), checked on blur / Enter by `commitTypedYear` (`src/lib/year-range.js`):
   4 digits or the box goes back, clamped to 1970–current year, crossing years swap; applied at once (no slider

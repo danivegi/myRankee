@@ -6,6 +6,14 @@ import { getAchievementImage } from '@/lib/achievement-images';
 
 const ToastCtx = createContext(null);
 
+/** One "¡Logro desbloqueado!" toast per `new_achievements` item of an API response, 600 ms apart. */
+export function fireAchievementToasts(newAchievements, addAchievementToast) {
+  if (!Array.isArray(newAchievements)) return;
+  newAchievements.forEach((a, i) => {
+    setTimeout(() => addAchievementToast({ title: a.title, tier: a.tier, code: a.key }), i * 600);
+  });
+}
+
 export function useToast() {
   const ctx = useContext(ToastCtx);
   return ctx ?? { addToast: () => {}, addAchievementToast: () => {} };

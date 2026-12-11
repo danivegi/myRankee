@@ -9,7 +9,7 @@ import IgdbImage from '@/app/components/IgdbImage';
 import Link from 'next/link';
 import Navbar from '@/app/components/Navbar';
 import Avatar from '@/app/components/Avatar';
-import { useToast } from '@/app/components/ToastProvider';
+import { fireAchievementToasts, useToast } from '@/app/components/ToastProvider';
 
 
 const TABS = [
@@ -118,7 +118,7 @@ function ListCard({ list, tall, showTrending = false }) {
 // ── Create list modal ─────────────────────────────────────────────────────────
 
 function CreateListModal({ onClose, onCreated }) {
-  const { addToast } = useToast();
+  const { addToast, addAchievementToast } = useToast();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [isPublic, setIsPublic] = useState(true);
@@ -139,6 +139,8 @@ function CreateListModal({ onClose, onCreated }) {
       const data = await res.json();
       if (!res.ok) { setError(data.error || 'Error al crear la lista'); return; }
       addToast('¡Lista creada!');
+      // "Coleccionista", "¡Listado!"… (the API returns what this list unlocked).
+      fireAchievementToasts(data.new_achievements, addAchievementToast);
       onCreated(data);
     } catch {
       setError('Error al crear la lista');

@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import RatingModal, { fireAchievementToasts } from './RatingModal';
-import { useToast } from './ToastProvider';
+import RatingModal from './RatingModal';
+import { fireAchievementToasts, useToast } from './ToastProvider';
 
 /**
  * "Puntuar" outside the game page (home hero): the game page's RatingModal, prefilled with the viewer's

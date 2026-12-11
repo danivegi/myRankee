@@ -9,13 +9,13 @@ import { goToLogin } from '@/lib/login-redirect';
 import { anton, inter } from '@/lib/fonts';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useToast } from './ToastProvider';
+import { fireAchievementToasts, useToast } from './ToastProvider';
 import { parseDbDate } from '@/lib/dateUtils';
 import ReviewCommentsSection from './ReviewCommentsSection';
 import Avatar from './Avatar';
 import ShareModal from './ShareModal';
 import ReportModal from './ReportModal';
-import RatingModal, { fireAchievementToasts } from './RatingModal';
+import RatingModal from './RatingModal';
 import { IconStar, IconStarHalf } from './icons';
 
 

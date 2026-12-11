@@ -133,7 +133,8 @@ export async function POST(request) {
     [user.id, sanitizeText(title), description ? sanitizeText(description) : null, is_public]
   );
 
-  checkAndUnlockAchievements(user.id).catch(() => {});
+  // Never throws (failures are logged): the list is created either way. → the "¡Logro desbloqueado!" toasts.
+  const newAchievements = await checkAndUnlockAchievements(user.id);
 
-  return Response.json(result.rows[0], { status: 201 });
+  return Response.json({ ...result.rows[0], new_achievements: newAchievements }, { status: 201 });
 }

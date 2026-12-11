@@ -11,14 +11,6 @@ import { apiErrorMessage, readJson } from '@/lib/api-error';
 import { useToast } from './ToastProvider';
 import { IconStar, IconStarHalf } from './icons';
 
-
-export function fireAchievementToasts(newAchievements, addAchievementToast) {
-  if (!Array.isArray(newAchievements)) return;
-  newAchievements.forEach((a, i) => {
-    setTimeout(() => addAchievementToast({ title: a.title, tier: a.tier, code: a.key }), i * 600);
-  });
-}
-
 // ── Interactive star picker ───────────────────────────────────────────────────
 
 function StarPicker({ value, onChange }) {

@@ -2,6 +2,7 @@ import { requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { interactionBlockedResponse } from '@/lib/blocks';
 import { createNotification, deleteToggleNotification } from '@/lib/notifications';
+import { after } from 'next/server';
 import { checkAndUnlockAchievements } from '@/lib/achievements';
 import { checkSharedRateLimit, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 
@@ -71,7 +72,8 @@ export async function POST(request, { params }) {
           entityId: review.igdb_game_id,
         });
       } catch { /* non-fatal */ }
-      checkAndUnlockAchievements(review.user_id).catch(() => {});
+      // The author's achievements (notification only): after the response, kept alive until done.
+      after(() => checkAndUnlockAchievements(review.user_id));
     }
   }
 
