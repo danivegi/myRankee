@@ -2,6 +2,7 @@ import { coverUrl } from '@/lib/igdb';
 import { queryIGDBCached } from '@/lib/cache';
 import { translateGenre, translatePlatform } from '@/lib/translations';
 import { getTranslatedSummary } from '@/lib/game-translations';
+import { ADULT_CHECK_FIELDS, ADULT_GAME_UNAVAILABLE, isAdultGame } from '@/lib/adult-content';
 
 export async function GET(request, { params }) {
   const { id } = await params;
@@ -19,7 +20,8 @@ export async function GET(request, { params }) {
     'games',
     `fields id,name,cover.image_id,screenshots.image_id,rating,rating_count,
      genres.name,platforms.name,first_release_date,summary,
-     involved_companies.company.name,involved_companies.developer,involved_companies.publisher;
+     involved_companies.company.name,involved_companies.developer,involved_companies.publisher,
+     ${ADULT_CHECK_FIELDS};
      where id = ${gameId};
      limit 1;`
   );
@@ -29,6 +31,10 @@ export async function GET(request, { params }) {
   }
 
   const g = results[0];
+  // Erotic / adults-only games are never shown (src/lib/adult-content.js): the same 404 for the web and the app.
+  if (isAdultGame(g)) {
+    return Response.json({ error: ADULT_GAME_UNAVAILABLE }, { status: 404 });
+  }
 
   const developer = g.involved_companies?.find((c) => c.developer)?.company?.name ?? null;
   const publisher = g.involved_companies?.find((c) => c.publisher)?.company?.name ?? null;

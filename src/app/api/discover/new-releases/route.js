@@ -1,6 +1,7 @@
 import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
 import { cached, TAGS, TTL } from '@/lib/cache';
+import { adultContentFilter } from '@/lib/adult-content-filter';
 
 // IGDB-only data, the same for everyone: shared server cache (also for app requests, which carry a
 // token and so are never served by the CDN). The CDN header below still helps anonymous web visitors.
@@ -9,12 +10,14 @@ const load = cached(
     const now         = Math.floor(Date.now() / 1000);
     const sixtyDaysAgo = now - 60 * 86400;
 
+    const adultFilter = await adultContentFilter();
     const games = await queryIGDB('games', `
       fields id,name,cover.image_id,genres.name,first_release_date;
       where cover != null
         & first_release_date >= ${sixtyDaysAgo}
         & first_release_date <= ${now}
-        & version_parent = null;
+        & version_parent = null
+        & ${adultFilter};
       sort first_release_date desc;
       limit 10;
     `);
@@ -36,7 +39,7 @@ const load = cached(
 
     return result;
   },
-  ['discover-new-releases'],
+  ['discover-new-releases-v2'],
   { revalidate: TTL.discover, tags: [TAGS.discover, TAGS.igdb] }
 );
 

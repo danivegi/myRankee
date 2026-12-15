@@ -5,6 +5,7 @@ import { coverUrl } from '@/lib/igdb';
 import { cached, queryIGDBCached, TAGS, TTL } from '@/lib/cache';
 import { parseDbDate } from '@/lib/dateUtils';
 import { avatarInitials } from '@/lib/avatar-initials';
+import { adultContentFilter } from '@/lib/adult-content-filter';
 
 // ── Spanish relative time ─────────────────────────────────────────────────────
 
@@ -125,6 +126,8 @@ async function pageCards({ tab, viewerId, hidden, cursor }) {
 // ── Trending: top 5 most-rated games this week ────────────────────────────────
 // The same for every viewer: shared server cache with a short TTL (served stale while refreshing).
 // Uses `ratings` (canonical, 1 row per user/game) so re-ratings don't inflate counts.
+// Adult games (src/lib/adult-content.js) never show: 10 candidates, the first 5 IGDB returns through the filter.
+const TRENDING_SIZE = 5;
 const loadTrending = cached(async () => {
   const trendingRes = await pool.query(
     `SELECT igdb_game_id, COUNT(*) AS cnt
@@ -132,28 +135,32 @@ const loadTrending = cached(async () => {
      WHERE updated_at > NOW() - INTERVAL '7 days'
      GROUP BY igdb_game_id
      ORDER BY cnt DESC
-     LIMIT 5`
+     LIMIT $1`,
+    [TRENDING_SIZE * 2]
   );
 
   const trendingIds = trendingRes.rows.map((r) => r.igdb_game_id);
-  let trendingMap = {};
+  let trendingMap = null; // null = IGDB failed: names unknown, every candidate kept with a fallback title
   if (trendingIds.length) {
     try {
       const games = await queryIGDBCached(
         'games',
-        `fields id,name; where id = (${trendingIds.join(',')}); limit 5;`
+        `fields id,name; where id = (${trendingIds.join(',')}) & ${await adultContentFilter()}; limit ${trendingIds.length};`
       );
-      for (const g of games ?? []) trendingMap[g.id] = g.name;
+      trendingMap = Object.fromEntries((games ?? []).map((g) => [g.id, g.name]));
     } catch { /* non-fatal */ }
   }
 
-  return trendingRes.rows.map((r, i) => ({
-    rank:    i + 1,
-    igdb_id: r.igdb_game_id,
-    title:   trendingMap[r.igdb_game_id] ?? `Juego #${r.igdb_game_id}`,
-    count:   parseInt(r.cnt),
-  }));
-}, ['feed-trending'], { revalidate: TTL.leaderboard, tags: [TAGS.discover] });
+  return trendingRes.rows
+    .filter((r) => !trendingMap || r.igdb_game_id in trendingMap)
+    .slice(0, TRENDING_SIZE)
+    .map((r, i) => ({
+      rank:    i + 1,
+      igdb_id: r.igdb_game_id,
+      title:   trendingMap?.[r.igdb_game_id] ?? `Juego #${r.igdb_game_id}`,
+      count:   parseInt(r.cnt),
+    }));
+}, ['feed-trending-v2'], { revalidate: TTL.leaderboard, tags: [TAGS.discover] });
 
 export async function GET(request) {
   const sp  = request.nextUrl.searchParams;

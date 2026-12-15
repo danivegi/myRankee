@@ -2,6 +2,7 @@ import pool from '@/lib/db';
 import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
 import { cached, TAGS, TTL } from '@/lib/cache';
+import { adultContentFilter } from '@/lib/adult-content-filter';
 import { MIN_RATINGS, weightedRatingSql } from '@/lib/community-ranking';
 
 // "Mejor puntuados por la comunidad": a global leaderboard, the same for everyone. Shared server
@@ -40,13 +41,16 @@ const load = cached(
       [MIN_RATINGS, TOP_SIZE]
     );
 
+    // Adult games never show (src/lib/adult-content.js), not even when the community rated them.
+    const adultFilter = await adultContentFilter();
+
     let communityGames = [];
     if (res.rows.length) {
       const ids = res.rows.map(r => r.igdb_game_id);
 
       const games = await queryIGDB('games', `
         fields id,name,cover.image_id,genres.name,first_release_date;
-        where id = (${ids.join(',')});
+        where id = (${ids.join(',')}) & ${adultFilter};
         limit ${ids.length};
       `);
       const gameById = new Map((games ?? []).map(g => [g.id, g]));
@@ -86,6 +90,7 @@ const load = cached(
           & version_parent = null
           & rating != null
           & rating_count > 1000
+          & ${adultFilter}
           ${excludeClause};
         sort rating desc;
         limit ${needed};
@@ -104,7 +109,7 @@ const load = cached(
 
     return [...communityGames, ...igdbFill];
   },
-  ['discover-top-rated'],
+  ['discover-top-rated-v2'],
   { revalidate: TTL.leaderboard, tags: [TAGS.discover] }
 );
 

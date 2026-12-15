@@ -4,6 +4,7 @@ import pool from '@/lib/db';
 import { optionalUser } from '@/lib/auth';
 import { communityStats, byRatingsCount, byWeightedRating } from '@/lib/community-ranking';
 import { addCommunityScores, countGamesCached, loadRatingsSnapshot, rankedGamesMatching } from '@/lib/community-snapshot';
+import { adultContentFilter } from '@/lib/adult-content-filter';
 import {
   byRelevanceWithoutText,
   byScore,
@@ -245,10 +246,13 @@ export async function GET(request) {
   }
 
   // ── Build shared IGDB where clauses ───────────────────────────────────────
+  // Every candidate, tier and count query starts from these, so the adult content filter (src/lib/adult-content.js)
+  // applies to every sort and case below (text, filters only, backlog, the myRankee tier).
   const baseClauses = [
     'first_release_date != null',
     `first_release_date < ${now}`,
     'version_parent = null',
+    await adultContentFilter(),
   ];
   if (platformIds.length > 0)     baseClauses.push(`platforms = (${platformIds.join(',')})`);
   if (!isNaN(yearFrom))           baseClauses.push(`first_release_date >= ${Math.floor(new Date(`${yearFrom}-01-01T00:00:00Z`).getTime() / 1000)}`);

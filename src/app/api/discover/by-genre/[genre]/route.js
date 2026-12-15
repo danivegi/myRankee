@@ -2,6 +2,7 @@ import pool from '@/lib/db';
 import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
 import { cached, TAGS, TTL } from '@/lib/cache';
+import { adultContentFilter } from '@/lib/adult-content-filter';
 import { MIN_RATINGS } from '@/lib/community-ranking';
 
 const GENRE_IDS = {
@@ -30,6 +31,8 @@ function shapeIGDB(g) {
 // One genre row of Inicio: the same for everyone → shared server cache per genre (key = genreId).
 const loadGenre = cached(async (genreId) => {
   const now = Math.floor(Date.now() / 1000);
+  // Adult games never show (src/lib/adult-content.js), not even when the community rated them.
+  const adultFilter = await adultContentFilter();
   // ── Step 1: community-rated games for this genre ───────────────────────────
   // Fetch top community-rated IDs (cap at 200 to keep the IGDB where-clause small)
   const communityRes = await pool.query(`
@@ -57,7 +60,8 @@ const loadGenre = cached(async (genreId) => {
       fields id,name,cover.image_id,genres.name,first_release_date;
       where id = (${communityIds.join(',')})
         & genres = (${genreId})
-        & cover != null;
+        & cover != null
+        & ${adultFilter};
       limit ${Math.min(communityIds.length, 500)};
     `);
 
@@ -89,6 +93,7 @@ const loadGenre = cached(async (genreId) => {
         & version_parent = null
         & rating != null
         & rating_count > 50
+        & ${adultFilter}
         ${excludeClause};
       sort rating desc;
       limit ${needed};
@@ -102,7 +107,7 @@ const loadGenre = cached(async (genreId) => {
   }
 
   return [...communityGames, ...igdbFill];
-}, ['discover-by-genre'], { revalidate: TTL.discover, tags: [TAGS.discover] });
+}, ['discover-by-genre-v2'], { revalidate: TTL.discover, tags: [TAGS.discover] });
 
 export async function GET(request, { params }) {
   const { genre } = await params;

@@ -10,6 +10,7 @@ import { coverUrl } from '@/lib/igdb';
 import { queryIGDBCached } from '@/lib/cache';
 import { translateGenre, translatePlatform } from '@/lib/translations';
 import { getTranslatedSummary } from '@/lib/game-translations';
+import { ADULT_CHECK_FIELDS, isAdultGame } from '@/lib/adult-content';
 
 
 const COVER_BLUR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScAAAAAElFTkSuQmCC';
@@ -59,16 +60,19 @@ const PLATFORM_BORDER = {
 
 // Memoized IGDB fetch — shared between generateMetadata and the page render. The answer is also kept in
 // the shared IGDB cache (one day), so the HTML doesn't wait for IGDB on every visit.
+// Erotic / adults-only games (src/lib/adult-content.js) come back as "not found": no page, no metadata.
 const fetchGame = cache(async (id) => {
   if (!/^\d+$/.test(String(id))) return [];
-  return queryIGDBCached(
+  const results = await queryIGDBCached(
     'games',
     `fields id,name,cover.image_id,screenshots.image_id,rating,rating_count,
      genres.name,platforms.name,first_release_date,summary,
-     involved_companies.company.name,involved_companies.developer,involved_companies.publisher;
+     involved_companies.company.name,involved_companies.developer,involved_companies.publisher,
+     ${ADULT_CHECK_FIELDS};
      where id = ${id};
      limit 1;`
   );
+  return results?.length && isAdultGame(results[0]) ? [] : results;
 });
 
 /** The score @ref gave this game (shared links carry ?ref=@username), or null. */

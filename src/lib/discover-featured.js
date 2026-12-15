@@ -3,6 +3,7 @@ import { queryIGDB, coverUrl } from '@/lib/igdb';
 import { translateGenre } from '@/lib/translations';
 import { getTranslatedSummary } from '@/lib/game-translations';
 import { cached, TAGS, TTL } from '@/lib/cache';
+import { adultContentFilter } from '@/lib/adult-content-filter';
 import { communityScore } from '@/lib/community-ranking';
 
 /**
@@ -29,6 +30,8 @@ function mapGame(g, stats) {
 export const loadFeatured = cached(async () => {
   const now         = Math.floor(Date.now() / 1000);
   const twoYearsAgo = now - 2 * 365 * 86400;
+  // Adult games never show (src/lib/adult-content.js), not even the community's most rated.
+  const adultFilter = await adultContentFilter();
 
   // ── 1. IGDB trending pool (20 games, full details) ────────────────────────
   let igdbPool = [];
@@ -41,7 +44,8 @@ export const loadFeatured = cached(async () => {
         & rating_count > 200
         & first_release_date > ${twoYearsAgo}
         & first_release_date < ${now}
-        & version_parent = null;
+        & version_parent = null
+        & ${adultFilter};
       sort rating desc;
       limit 20;
     `) ?? [];
@@ -74,7 +78,7 @@ export const loadFeatured = cached(async () => {
     try {
       const extra = await queryIGDB('games', `
         fields id,name,cover.image_id,screenshots.image_id,summary,genres.name;
-        where id = (${missingIds.join(',')});
+        where id = (${missingIds.join(',')}) & ${adultFilter};
         limit ${missingIds.length};
       `) ?? [];
       for (const g of extra) igdbById.set(g.id, g);
@@ -151,4 +155,4 @@ export const loadFeatured = cached(async () => {
   }
 
   return result;
-}, ['discover-featured-v2'], { revalidate: TTL.discover, tags: [TAGS.discover] });
+}, ['discover-featured-v3'], { revalidate: TTL.discover, tags: [TAGS.discover] });

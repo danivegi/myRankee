@@ -86,6 +86,34 @@
 - Effects that must run only on their trigger but read other props/functions use `useEffectEvent` (React 19.2), not
   missing dependencies.
 
+## Adult content filter (web + mobile app; Google Play content rating)
+
+- myRankee never lists or opens erotic / adults-only games. Rules in `src/lib/adult-content.js` (pure, `npm test`),
+  checked against IGDB in 2026-12: IGDB theme **Erotic (42)** (~10.8k games, no mainstream game has it); **ESRB "AO"**
+  (`age_rating_categories` 7, ~60 games: Lula, Riana Rouge, Playboy: The Mansion - Private Party, Hatred, Manhunt 2
+  Uncut…); **"hentai" in the title** (~1k untagged shovelware games). Together ~11k of ~386k games.
+- **Lists of games** AND their IGDB where clause with `await adultContentFilter()` (`src/lib/adult-content-filter.js`)
+  = `themes != (42) & name !~ *"hentai"* & id != (AO ids)`: search (in `baseClauses`, so every sort / case / tier /
+  count), Inicio rows (new releases, coming soon, top-rated and genre rows — both the community step and the IGDB
+  fill), the carousel (`discover-featured.js`, pool + community games), the banner search and feed Tendencias (10
+  candidates → first 5 allowed). The add-games, Top 5 and add-to-list pickers use the search endpoint.
+- **One game** (`GET /api/games/:id`, `/game/[id]`, `/api/games/:id/banner-images`) requests `ADULT_CHECK_FIELDS` and
+  checks `isAdultGame()`: API → **404** `{error: 'Este juego no está disponible en myRankee.'}`; the page shows "Juego
+  no encontrado." with no metadata.
+- IGDB traps (why it's built this way): `themes != (42)` keeps games without themes (fine), but on a nested field
+  `age_ratings.rating_category != (7)` means "has SOME rating that isn't AO" — it keeps AO games that also have a PEGI
+  rating and drops every unrated game — and `!(…)` / `= ![…]` are syntax errors. Hence the AO games are excluded by id
+  (ids loaded once a day, shared cache `adults-only-ids-v1`; sorted, so the clause is a stable cache key; if the load
+  fails the theme and title rules still apply). IGDB keywords ("nudity", "sexual content", "adult content", "fan
+  service") are useless: they tag GTA V, Skyrim, Baldur's Gate 3, God of War, GTA VI. Other title words match innocent
+  games ("ecchi" → "Vecchio", "porn" → "Drunken Robot Pornography", "sexy" → "The Sexy Brutale").
+- Known limits: it depends on IGDB tagging — untagged games with suggestive titles can still appear (e.g. "My Sexy
+  Boss", "HenPri"), mostly unrated and low in results. User content that already references a game (profiles, lists,
+  reviews, feed cards, notifications) is not filtered; new references can't be created (search and the game page
+  hide those games).
+- Cache keys that changed with the filter were bumped (`discover-*-v2`, `discover-featured-v3`, `feed-trending-v2`);
+  search caches are keyed by their where clause, which now includes the filter.
+
 ## Rating & sign-in flows
 
 - **"Mejor puntuados por la comunidad"** (`/api/discover/top-rated`): games with ≥ `MIN_RATINGS` (3) ratings, ordered
