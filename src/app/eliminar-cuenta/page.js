@@ -4,17 +4,21 @@ import Navbar from '@/app/components/Navbar';
 
 // Public page (no sign-in needed) required by Google Play: how to delete the account and what happens to the
 // data. Keep it in sync with api/users/delete-account/route.js and the retention section of /privacy.
+// "Eliminar parte de tus datos" (Google Play: deleting some data without deleting the account) names the real
+// buttons and menus of the web and the mobile app: keep it in sync when they change.
 
 export const metadata = {
   title: 'Eliminar tu cuenta',
-  description: 'Cómo eliminar tu cuenta de myRankee y tus datos, desde la app o desde la web.',
+  description:
+    'Cómo eliminar tu cuenta de myRankee y tus datos, o solo parte de tus datos sin eliminar la cuenta, desde la app o desde la web.',
 };
 
 const SECTIONS = [
   { id: 'antes',           label: 'Antes de eliminarla' },
   { id: 'app',             label: 'Desde la app' },
   { id: 'web',             label: 'Desde la web' },
-  { id: 'que-se-elimina',  label: 'Qué se elimina' },
+  { id: 'eliminar-parte',  label: 'Eliminar parte de tus datos' },
+  { id: 'que-se-elimina',  label: 'Qué se elimina con la cuenta' },
   { id: 'que-se-conserva', label: 'Qué se conserva' },
   { id: 'sin-acceso',      label: 'Si no puedes acceder' },
 ];
@@ -69,7 +73,7 @@ export default function DeleteAccountPage() {
           <h1 className={`${anton.className} text-white text-4xl md:text-5xl leading-none`}>
             Eliminar tu cuenta
           </h1>
-          <p className="text-[#71717A] text-sm">Última actualización: 3 de diciembre de 2026</p>
+          <p className="text-[#71717A] text-sm">Última actualización: 16 de diciembre de 2026</p>
         </div>
 
         <div className="flex gap-12">
@@ -102,6 +106,12 @@ export default function DeleteAccountPage() {
                   eliminas siguiendo estos pasos.
                 </p>
               </div>
+              <P>
+                Si solo quieres borrar parte de tu información y seguir usando myRankee, consulta{' '}
+                <a href="#eliminar-parte" className="text-[#A855F7] hover:underline">
+                  Eliminar parte de tus datos sin eliminar tu cuenta
+                </a>.
+              </P>
             </div>
 
             <Section id="antes" title="Antes de eliminarla">
@@ -149,7 +159,68 @@ export default function DeleteAccountPage() {
               />
             </Section>
 
-            <Section id="que-se-elimina" title="Qué se elimina">
+            <Section id="eliminar-parte" title="Eliminar parte de tus datos sin eliminar tu cuenta">
+              <P>
+                Puedes borrar contenido concreto de myRankee y seguir usando tu cuenta. Inicia sesión en la app o en la
+                web y sigue estos pasos:
+              </P>
+              <ul className="flex flex-col gap-2">
+                <Li>
+                  <W>Puntuaciones:</W> en la página del juego, toca <W>Puntuar</W> y después <W>Quitar puntuación</W>{' '}
+                  (igual en la app y en la web). Tu reseña de ese juego, si la tienes, se mantiene.
+                </Li>
+                <Li>
+                  <W>Reseñas:</W> en la página del juego, abre el menú <W>⋯</W> de tu reseña y elige{' '}
+                  <W>Eliminar reseña</W>. Se borran también los «me gusta» y comentarios que recibió; tu puntuación se
+                  mantiene.
+                </Li>
+                <Li>
+                  <W>Comentarios:</W> en la app, abre el menú <W>⋯</W> de tu comentario y elige{' '}
+                  <W>Eliminar comentario</W>; en la web, pulsa el icono de papelera junto al comentario.
+                </Li>
+                <Li>
+                  <W>Listas:</W> abre la lista y pulsa <W>Eliminar</W> (app) o <W>Eliminar lista</W> (web); se borran
+                  sus juegos y sus seguidores. Para quitar solo un juego, pulsa la <W>✕</W> sobre su portada (en la web
+                  aparece al pasar el ratón).
+                </Li>
+                <Li>
+                  <W>Backlog:</W> en la página del juego, vuelve a tocar el estado activo (<W>Jugado</W>,{' '}
+                  <W>Jugando</W> o <W>Pendiente</W>), o en la pestaña Backlog de tu perfil elige{' '}
+                  <W>Quitar del backlog</W>.
+                </Li>
+                <Li>
+                  <W>Favoritos:</W> en la página del juego, toca <W>En favoritos</W>, o en la pestaña Favoritos de tu
+                  perfil pulsa la <W>✕</W> (app) o <W>Quitar</W> (web) sobre el juego.
+                </Li>
+                <Li>
+                  <W>Top 5:</W> en tu perfil, abre el menú <W>⋯</W> del juego y elige <W>Quitar del Top 5</W> (app),
+                  o pasa el ratón sobre él y pulsa <W>Quitar</W> (web).
+                </Li>
+                <Li>
+                  <W>Foto de perfil, biografía, banner y enlaces a redes:</W> en la app, Perfil → <W>⚙</W> →{' '}
+                  <W>Ajustes</W> → <W>Perfil</W>; en la web,{' '}
+                  <Link href="/settings?tab=perfil" className="text-[#A855F7] hover:underline">Configuración → Perfil</Link>.
+                  Ahí puedes usar <W>Quitar foto</W> (app) o <W>Eliminar foto</W> (web) y <W>Quitar banner</W>, o borrar
+                  la biografía o un enlace y guardar con <W>Guardar cambios</W> o <W>Guardar redes sociales</W>.
+                </Li>
+                <Li>
+                  <W>Seguidores y seguidos:</W> en el perfil de la persona (o en la lista que sigues), pulsa{' '}
+                  <W>Siguiendo</W> para dejar de seguirla. Si no quieres que alguien te siga, puedes bloquearlo desde el
+                  menú <W>⋯</W> de su perfil: el bloqueo elimina el seguimiento en los dos sentidos.
+                </Li>
+              </ul>
+              <P>
+                Estos borrados son <W>inmediatos y definitivos</W>: no se pueden deshacer. El resto de tu cuenta y de tu
+                contenido se mantiene. Los registros de seguridad (12 meses) se conservan como se explica en{' '}
+                <a href="#que-se-conserva" className="text-[#A855F7] hover:underline">Qué se conserva</a>.
+              </P>
+              <P>
+                Para borrar cualquier otro dato, escríbenos a privacidad@myrankee.com indicando tu nombre de usuario y qué
+                quieres eliminar.
+              </P>
+            </Section>
+
+            <Section id="que-se-elimina" title="Qué se elimina al eliminar la cuenta">
               <P>Al confirmar, borramos de inmediato:</P>
               <ul className="flex flex-col gap-1.5">
                 <Li>Tu cuenta: nombre, apellido, nombre de usuario, correo electrónico y contraseña.</Li>

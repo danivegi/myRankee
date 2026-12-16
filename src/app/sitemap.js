@@ -1,7 +1,13 @@
 import { queryIGDB } from '@/lib/igdb';
 
 const BASE = 'https://myrankee.com';
-const LEGAL_UPDATED_AT = new Date('2026-12-03');
+// Legal pages → their "Última actualización" date (update both together).
+const LEGAL_UPDATED_AT = {
+  '/privacy':         new Date('2026-12-03'),
+  '/terms':           new Date('2026-12-03'),
+  '/cookies':         new Date('2026-12-03'),
+  '/eliminar-cuenta': new Date('2026-12-16'),
+};
 
 export default async function sitemap() {
   const staticRoutes = [
@@ -9,9 +15,9 @@ export default async function sitemap() {
     { url: `${BASE}/lists`,   lastModified: new Date(), changeFrequency: 'daily',   priority: 0.8 },
     { url: `${BASE}/search`,  lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
     // Legal pages: lastModified = their "Última actualización" date (update both together).
-    ...['/privacy', '/terms', '/cookies', '/eliminar-cuenta'].map((path) => ({
+    ...Object.entries(LEGAL_UPDATED_AT).map(([path, lastModified]) => ({
       url:             `${BASE}${path}`,
-      lastModified:    LEGAL_UPDATED_AT,
+      lastModified,
       changeFrequency: 'yearly',
       priority:        0.3,
     })),

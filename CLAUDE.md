@@ -247,7 +247,12 @@
 
 - `/privacy`, `/terms`, `/cookies` and `/eliminar-cuenta` cover the web **and** the Android/iOS app. `/eliminar-cuenta`
   is public (no sign-in) and is the account-deletion URL declared in Google Play. Their "Última actualización" date and
-  `LEGAL_UPDATED_AT` in `src/app/sitemap.js` go together. Drafts, audit and Play Console answers: `docs/legal-drafts/`.
+  `LEGAL_UPDATED_AT` in `src/app/sitemap.js` (one date per page) go together. Drafts, audit and Play Console answers:
+  `docs/legal-drafts/`.
+- `/eliminar-cuenta#eliminar-parte` ("Eliminar parte de tus datos sin eliminar tu cuenta", also required by Play: the
+  data-deletion URL) gives steps with the **real button / menu names of the web and the app** (Quitar puntuación,
+  Eliminar reseña, Eliminar comentario, Eliminar lista, Quitar del backlog, Quitar del Top 5, Quitar foto / Eliminar
+  foto, Quitar banner, Siguiendo…): renaming one of those in either client means updating that section.
 - What the texts promise, and the code that makes it true — change both together:
   - Account deletion (`api/users/delete-account`) is immediate, deletes everything listed on `/eliminar-cuenta`, unlinks
     `security_logs` (`user_id = NULL`), logs `account_deleted` **without** the old id, removes the avatar files
