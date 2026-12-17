@@ -51,7 +51,10 @@ WITH needed_columns (tbl, col) AS (VALUES
   ('reports','id'),('reports','reporter_id'),('reports','target_type'),('reports','target_id'),('reports','reason'),
   ('reports','description'),('reports','status'),('reports','reviewed_by'),('reports','reviewed_at'),
   ('reports','action_taken'),('reports','created_at'),
-  ('rate_limits','key'),('rate_limits','window_start'),('rate_limits','count')
+  ('rate_limits','key'),('rate_limits','window_start'),('rate_limits','count'),
+  ('push_tokens','id'),('push_tokens','user_id'),('push_tokens','token'),('push_tokens','platform'),
+  ('push_tokens','created_at'),('push_tokens','last_seen_at'),
+  ('push_tickets','ticket_id'),('push_tickets','token'),('push_tickets','created_at')
 ),
 -- Unique keys the code relies on (ON CONFLICT targets and 23505 handling), as sorted column lists.
 needed_unique (tbl, cols) AS (VALUES
@@ -64,7 +67,8 @@ needed_unique (tbl, cols) AS (VALUES
   ('user_notification_preferences','{user_id}'),('game_translations','{igdb_game_id}'),
   ('achievements','{code}'),('user_achievements','{achievement_id,user_id}'),
   ('email_changes','{token_hash}'),('email_verifications','{token}'),('password_resets','{token}'),
-  ('rate_limits','{key,window_start}')
+  ('rate_limits','{key,window_start}'),
+  ('push_tokens','{token}'),('push_tickets','{ticket_id}')
 ),
 needed_indexes (idx) AS (VALUES
   ('idx_email_changes_user'),('idx_login_attempts_email'),('idx_login_attempts_ip'),
@@ -73,8 +77,10 @@ needed_indexes (idx) AS (VALUES
   ('idx_review_comments_review_created'),('idx_backlog_game'),('idx_user_blocks_blocked'),
   ('idx_lists_user'),('idx_list_games_game'),('idx_list_followers_list_created'),
   ('notifications_toggle_unique'),('idx_reports_status'),('reports_pending_unique'),
-  ('idx_rate_limits_window_start')
+  ('idx_rate_limits_window_start'),('idx_push_tokens_user'),('idx_push_tickets_created')
 ),
+-- Tables created with row level security enabled (no policies; the server's role bypasses it).
+needed_rls (tbl) AS (VALUES ('push_tokens'),('push_tickets')),
 existing_unique AS (
   SELECT c.relname AS tbl,
          (SELECT array_agg(a.attname::text ORDER BY a.attname::text)
@@ -101,6 +107,12 @@ UNION ALL
 SELECT 'missing index', ni.idx
 FROM needed_indexes ni
 WHERE NOT EXISTS (SELECT 1 FROM pg_indexes x WHERE x.schemaname = 'public' AND x.indexname = ni.idx)
+UNION ALL
+SELECT 'row level security disabled', nr.tbl
+FROM needed_rls nr
+JOIN pg_class c ON c.relname = nr.tbl
+JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+WHERE NOT c.relrowsecurity
 UNION ALL
 -- A failed CREATE INDEX CONCURRENTLY leaves the index behind marked INVALID: it exists but isn't used or
 -- enforced (and IF NOT EXISTS would then skip re-creating it). Drop it and create it again.

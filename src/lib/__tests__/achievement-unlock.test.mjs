@@ -7,6 +7,7 @@ import {
   achievementsToUnlock,
   COUNT_QUERIES,
   NOTIFY_SQL,
+  PREFERENCES_SQL,
   resetSeedFlag,
   UNLOCK_SQL,
   UNLOCKED_CODES_SQL,
@@ -80,7 +81,9 @@ const idOf = (code) => ACHIEVEMENTS.findIndex((a) => a.code === code) + 1;
  * A pg-like fake for one user: answers the count / unlocked / catalogue queries, keeps user_achievements and
  * notifications, and — like Postgres — rejects a RETURNING column user_achievements doesn't have.
  */
-function fakeDb({ counts = {}, unlocked = [], failInsert = [], failNotify = false, failCounts = false } = {}) {
+function fakeDb({
+  counts = {}, unlocked = [], failInsert = [], failNotify = false, failCounts = false, preferences = null, failPrefs = false,
+} = {}) {
   const state = { unlocked: new Set(unlocked), notifications: [], unlockInserts: 0 };
   const query = async (sql, params = []) => {
     if (sql.startsWith('SELECT COUNT(*)::int AS cnt FROM achievements')) return { rows: [{ cnt: ACHIEVEMENTS.length }] };
@@ -88,6 +91,10 @@ function fakeDb({ counts = {}, unlocked = [], failInsert = [], failNotify = fals
     if (type) {
       if (failCounts) throw new Error('connection terminated');
       return { rows: [{ cnt: counts[type] ?? 0 }] };
+    }
+    if (sql === PREFERENCES_SQL) {
+      if (failPrefs) throw new Error('preferences unavailable');
+      return { rows: preferences ? [{ preferences }] : [] };
     }
     if (sql === UNLOCKED_CODES_SQL) return { rows: [...state.unlocked].map((code) => ({ code })) };
     if (sql.startsWith('SELECT id, code, title, tier FROM achievements')) {
@@ -111,7 +118,7 @@ function fakeDb({ counts = {}, unlocked = [], failInsert = [], failNotify = fals
     if (sql.startsWith('INSERT INTO notifications')) {
       if (failNotify) throw new Error('notifications is down');
       state.notifications.push({ userId: params[0], entityId: params[1], title: params[2] });
-      return { rowCount: 1, rows: [] };
+      return { rowCount: 1, rows: [{ id: 100 + state.notifications.length }] };
     }
     throw new Error(`unexpected query: ${sql}`);
   };
@@ -183,4 +190,38 @@ test('never throws: a failing check is logged and returns [] (the rating / list 
   const { log, lines } = logger();
   assert.deepEqual(await unlockAchievements(db, 9, { log }), []);
   assert.match(lines[0], /\[achievements\] check failed for user 9: connection terminated/);
+});
+
+test('notifies through onNotified (the push) with each new notification id', async () => {
+  const db = fakeDb({ counts: { followers_count: 10 } });
+  const pushed = [];
+  const result = await unlockAchievements(db, 4, { log: () => {}, onNotified: (id) => pushed.push(id) });
+  assert.deepEqual(result.map((a) => a.key), ['first_follower', 'followers_10']);
+  assert.deepEqual(pushed, [101, 102]);
+});
+
+test('"Logros desbloqueados" off: unlocks and returns them (toast) without a notification or push', async () => {
+  const db = fakeDb({ counts: { ratings_count: 1 }, preferences: { achievements: false, review_likes: true } });
+  const pushed = [];
+  const { log, lines } = logger();
+  const result = await unlockAchievements(db, 5, { log, onNotified: (id) => pushed.push(id) });
+  assert.deepEqual(result.map((a) => a.key), ['first_rating']);
+  assert.ok(db.state.unlocked.has('first_rating'));
+  assert.equal(db.state.notifications.length, 0);
+  assert.deepEqual(pushed, []);
+  assert.deepEqual(lines, []);
+});
+
+test('preferences stored as JSON text, or other keys off, still notify achievements', async () => {
+  const db = fakeDb({ counts: { ratings_count: 1 }, preferences: JSON.stringify({ review_likes: false }) });
+  await unlockAchievements(db, 6, { log: () => {} });
+  assert.equal(db.state.notifications.length, 1);
+});
+
+test('unreadable preferences are logged and the notification is still created (default on)', async () => {
+  const db = fakeDb({ counts: { lists_count: 1 }, failPrefs: true });
+  const { log, lines } = logger();
+  await unlockAchievements(db, 8, { log });
+  assert.equal(db.state.notifications.length, 1);
+  assert.match(lines[0], /could not read the preferences of user 8: preferences unavailable/);
 });

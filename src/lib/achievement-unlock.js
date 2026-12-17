@@ -1,6 +1,8 @@
-// Achievement catalogue and unlock logic. No imports: the database (`db`, anything with pg's `query`) and the
+// Achievement catalogue and unlock logic. Only pure imports: the database (`db`, anything with pg's `query`) and the
 // logger are passed in, so it runs under `node --test` (src/lib/__tests__/achievement-unlock.test.mjs).
 // The app routes call it through src/lib/achievements.js (`checkAndUnlockAchievements`).
+
+import { allowsNotification } from './notification-rules.js';
 
 export const ACHIEVEMENTS = [
   // ratings_count
@@ -63,7 +65,12 @@ export const UNLOCK_SQL = `INSERT INTO user_achievements (user_id, achievement_i
   RETURNING achievement_id`;
 
 export const NOTIFY_SQL = `INSERT INTO notifications (user_id, from_user_id, type, entity_id, entity_name)
-  VALUES ($1, NULL, 'achievement', $2, $3)`;
+  VALUES ($1, NULL, 'achievement', $2, $3)
+  RETURNING id`;
+
+// The "Logros desbloqueados" preference (achievements): off → the achievement unlocks (and toasts in the response),
+// without an in-app notification (or push).
+export const PREFERENCES_SQL = 'SELECT preferences FROM user_notification_preferences WHERE user_id = $1';
 
 /** Pure: the catalogue entries `counts` earn that aren't in `unlockedCodes` (a Set of codes). */
 export function achievementsToUnlock(counts, unlockedCodes, catalogue = ACHIEVEMENTS) {
@@ -96,13 +103,15 @@ async function seedAchievements(db) {
 
 /**
  * Unlocks every achievement `userId` has earned and doesn't have yet; for each one actually inserted here, adds an
- * "achievement" notification. → the new ones as `[{key, title, tier}]` (the clients' "¡Logro desbloqueado!").
+ * "achievement" notification (unless the user turned the `achievements` preference off) and calls
+ * `onNotified(notificationId)` (the push, when it was unlocked by someone else's action).
+ * → the new ones as `[{key, title, tier}]` (the clients' "¡Logro desbloqueado!").
  *
  * Never throws: the action that triggered it (rating, review, list, follow…) must succeed anyway. Every failure is
  * logged (`log`, console.error by default → the server logs) instead of being swallowed: a failed insert is skipped
  * and the others still unlock; a failed notification still returns the achievement.
  */
-export async function unlockAchievements(db, userId, { log = console.error } = {}) {
+export async function unlockAchievements(db, userId, { log = console.error, onNotified = null } = {}) {
   try {
     await seedAchievements(db);
 
@@ -116,6 +125,14 @@ export async function unlockAchievements(db, userId, { log = console.error } = {
 
     const achRows = await db.query(CATALOGUE_ROWS_SQL, [toUnlock.map((a) => a.code)]);
 
+    let notify = true;
+    try {
+      const prefs = await db.query(PREFERENCES_SQL, [userId]);
+      notify = allowsNotification(prefs.rows[0]?.preferences ?? null, 'achievement');
+    } catch (err) {
+      log(`[achievements] could not read the preferences of user ${userId}:`, errorText(err));
+    }
+
     const unlocked = [];
     for (const ach of achRows.rows) {
       let inserted;
@@ -127,10 +144,14 @@ export async function unlockAchievements(db, userId, { log = console.error } = {
       }
       // A concurrent action already unlocked it: no second notification or toast.
       if (inserted.rowCount === 0) continue;
-      try {
-        await db.query(NOTIFY_SQL, [userId, ach.id, ach.title]);
-      } catch (err) {
-        log(`[achievements] ${ach.code} unlocked for user ${userId}, notification failed:`, errorText(err));
+      if (notify) {
+        try {
+          const notified = await db.query(NOTIFY_SQL, [userId, ach.id, ach.title]);
+          const notificationId = notified.rows?.[0]?.id;
+          if (onNotified && notificationId != null) onNotified(notificationId);
+        } catch (err) {
+          log(`[achievements] ${ach.code} unlocked for user ${userId}, notification failed:`, errorText(err));
+        }
       }
       unlocked.push({ key: ach.code, title: ach.title, tier: ach.tier });
     }

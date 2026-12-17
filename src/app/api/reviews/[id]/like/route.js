@@ -72,8 +72,8 @@ export async function POST(request, { params }) {
           entityId: review.igdb_game_id,
         });
       } catch { /* non-fatal */ }
-      // The author's achievements (notification only): after the response, kept alive until done.
-      after(() => checkAndUnlockAchievements(review.user_id));
+      // The author's achievements (notification + push): after the response, kept alive until done.
+      after(() => checkAndUnlockAchievements(review.user_id, { push: true }));
     }
   }
 

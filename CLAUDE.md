@@ -65,15 +65,22 @@
   the username's, else "?"; only letters/digits count (emojis and symbols skipped, accents kept via NFC). **The mobile
   app has the same function and look (`src/lib/avatar-initials.ts`, `Avatar.tsx`): change both.** APIs that return a
   user for an avatar send `apellido` too (comments, `latest_comments` included); the feed's `initials` field uses it.
-- `src/lib/security-log.js` (`logSecurityEvent`), `src/lib/notifications.js` (create/delete notifications, default
-  preferences). `/user/edit` is a redirect to Ajustes → Perfil (`next.config.mjs`).
+- `src/lib/security-log.js` (`logSecurityEvent`), `src/lib/notifications.js` (create/delete notifications; every
+  created row is pushed to the app, see "Push notifications"). Preferences: `src/lib/notification-rules.js` (pure,
+  `npm test`): keys + defaults (all on; a missing key = its default, no backfill), and which one controls each type —
+  like → `review_likes`, comment → `comments_on_reviews`, follow → `new_followers`, or `follows_back` when the recipient
+  already follows the sender, list_follow → `list_likes` (labelled "Seguidores de tus listas": lists have no likes; key
+  kept), achievement → `achievements` ("Logros desbloqueados"); moderation types have none. A preference off = no
+  in-app notification **and** no push. `PUT /api/users/notification-preferences` merges only the keys sent (an older
+  client doesn't reset a newer key). Same labels in the app's Ajustes → Notificaciones: change both. `/user/edit` is a redirect to Ajustes → Perfil (`next.config.mjs`).
 - **Achievements** (`src/lib/achievement-unlock.js` = catalogue + logic, db and logger injected, `npm test`;
   `src/lib/achievements.js` `checkAndUnlockAchievements(userId)` = the same on the real pool): counts per requirement
   type → inserts the earned ones into `user_achievements` + an `achievement` notification each →
   `[{key, title, tier}]` = the response's `new_achievements` (ratings, reviews, backlog, **list creation**) → the
   "¡Logro desbloqueado!" toasts (`fireAchievementToasts` in `ToastProvider.jsx`; the app's `showAchievements`). Follows
-  and likes unlock the *other* user's (notification only) inside `after()` from `next/server` — never a floating
-  promise, which serverless can cut off after the response. **It never throws, but logs every failure**
+  and likes unlock the *other* user's (notification + push: `checkAndUnlockAchievements(id, {push: true})`) inside
+  `after()` from `next/server` — never a floating promise, which serverless can cut off after the response. The
+  `achievements` preference off → still unlocked and toasted, no notification. **It never throws, but logs every failure**
   (`console.error('[achievements] …')`): don't wrap it in empty catches. `user_achievements` has **no `id` column**
   (PK user_id + achievement_id): `RETURNING id` failed every unlock from 2026-11-23 to the fix, silently; a test now
   checks the inserts against `db/schema.sql`. Backfill for that window: `db/migrations/005-achievements-backfill.sql`.
@@ -85,6 +92,34 @@
   `/api/users/` without a hyphen: a new fixed route there must be added to the list.
 - Effects that must run only on their trigger but read other props/functions use `useEffectEvent` (React 19.2), not
   missing dependencies.
+
+## Push notifications (mobile app only — Android; no browser push)
+
+- Expo Push Service → FCM v1 (the FCM service account key is uploaded to EAS, never in a repo; `.gitignore` blocks
+  `*firebase-adminsdk*.json` / `*service-account*.json`). The website never asks for browser notifications.
+- Tables (`db/migrations/006-push-tokens.sql`, RLS on, no policies): `push_tokens` (one row per device, `token` unique:
+  a device signing in with another account moves to it; ≤ 10 per user, most recently seen) and `push_tickets` (Expo
+  ticket ids waiting for their receipt).
+- `POST /api/push-tokens {token, platform}` (auth; upsert, refreshes `last_seen_at`) · `DELETE /api/push-tokens {token}`
+  (signed in: own token only; with an expired/revoked session, by token alone). 30/hour per user or IP.
+- Sending (`src/lib/push.js`, pure parts in `src/lib/push-content.js`, `npm test`): `createNotification` and the
+  achievement unlock return the new row's id (`RETURNING id`) → `schedulePush(id)` → `after()` (nesting inside
+  another `after()` is allowed) → loads the row + recipient + sender, skips suspended recipients and the `suspended`
+  type, throttles (fixed windows in `rate_limits`, keys `push:…`: likes 1 per review / 15 min with the grouped text
+  "Ana y N personas más…", comments 1 per review / 5 min, an undone-and-redone toggle 1 per sender / hour, 20 per user /
+  hour; moderation notices unthrottled), builds the Spanish text (mirrors the in-app rows) + `data.url` (an app path:
+  `/review/<id>`, `/game/<id>`, `/user/<u>`, `/lists/<id>`, `/user/<me>?tab=logros`, `/notifications`) + Android
+  `channelId` (`social` / `logros` / `cuenta` — the app creates them; a missing channel = not displayed), and posts to
+  Expo in chunks of 100, retrying 429/5xx. Own actions' achievements aren't pushed (the response toasts them).
+  Toggles push only when the row was really inserted.
+- Tickets: `DeviceNotRegistered` deletes the token at once; ok tickets go to `push_tickets`. After a send (≤ once per
+  5 min per instance) tickets ≥ 15 min old are claimed (DELETE … RETURNING, `SKIP LOCKED`) and their receipts checked;
+  tokens unseen for 60 days are deleted. All best effort, never throws, logs `[push] …`.
+- `EXPO_ACCESS_TOKEN` (Vercel, **server only, never `EXPO_PUBLIC_`**): sent as `Authorization: Bearer` when set —
+  required once Expo's "enhanced security for push notifications" is on.
+- Tokens are deleted by `bumpTokenVersion` (password change/reset, "cerrar sesión en todos": the device that stays
+  signed in re-registers with its rotated token), account deletion, the app's logout and the cleanups above. The data
+  export lists the devices (platform + dates, never the token).
 
 ## Adult content filter (web + mobile app; Google Play content rating)
 
@@ -261,5 +296,8 @@
     only clears `avatar_url` once the files are gone (500 otherwise).
   - `security_logs` and `registration_attempts`: kept 12 months. `logSecurityEvent` purges older rows in ~1% of calls
     (`purgeExpiredSecurityData`, no cron).
+- Push notifications (`/privacy` «Aplicación móvil → Notificaciones push», providers Expo and Google FCM with their
+  transfer safeguards, retention «Token de notificaciones push»; `/cookies` app table row): keep them in sync with
+  "Push notifications" above.
 - If you add a new kind of personal data, a third-party service, a device permission or an email, update the privacy
   policy (and `docs/legal-drafts/06-google-play.md` for the app).

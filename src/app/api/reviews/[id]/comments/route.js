@@ -1,6 +1,7 @@
 import { optionalUser, requireUser } from '@/lib/auth';
 import pool from '@/lib/db';
 import { blockedIdsFor, interactionBlockedResponse } from '@/lib/blocks';
+import { after } from 'next/server';
 import { createNotification } from '@/lib/notifications';
 import { checkSharedRateLimit, checkRateLimit, getIp, rateLimitResponse, LIMITS, writeLimitKey } from '@/lib/rate-limit';
 import { validate, commentSchema, validationErrorResponse } from '@/lib/validation';
@@ -116,13 +117,16 @@ export async function POST(request, { params }) {
     [user.id]
   );
 
-  if (review.user_id !== user.id) {
-    createNotification({
-      userId: review.user_id,
-      fromUserId: user.id,
-      type: 'comment',
-      entityId: review.igdb_game_id,
-    }).catch(() => {});
+  // After the response, kept alive until done (a floating promise could be cut off when the function freezes).
+  if (Number(review.user_id) !== Number(user.id)) {
+    after(() =>
+      createNotification({
+        userId: review.user_id,
+        fromUserId: user.id,
+        type: 'comment',
+        entityId: review.igdb_game_id,
+      }).catch((err) => console.error('[comments] notification failed:', err?.message))
+    );
   }
 
   return Response.json({ ...comment, ...userRow.rows[0] }, { status: 201 });

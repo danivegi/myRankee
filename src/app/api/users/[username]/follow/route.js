@@ -83,8 +83,8 @@ export async function POST(request, { params }) {
         try {
           await createNotification({ userId: followedId, fromUserId: followerId, type: 'follow' });
         } catch { /* non-fatal */ }
-        // The followed user's achievements (notification only): after the response, kept alive until done.
-        after(() => checkAndUnlockAchievements(followedId));
+        // The followed user's achievements (notification + push): after the response, kept alive until done.
+        after(() => checkAndUnlockAchievements(followedId, { push: true }));
       }
     }
 

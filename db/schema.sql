@@ -350,6 +350,32 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 );
 CREATE INDEX IF NOT EXISTS idx_rate_limits_window_start ON rate_limits (window_start);
 
+-- ─── Push notifications (Android app) ───────────────────────────────────────────────────────────
+
+-- db/migrations/006-push-tokens.sql. One row per device (Expo push token), upserted by token on sign-in
+-- (POST /api/push-tokens), removed on logout, token-version bump, DeviceNotRegistered or 60 days unseen.
+CREATE TABLE IF NOT EXISTS push_tokens (
+  id           SERIAL      PRIMARY KEY,
+  user_id      INTEGER     NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token        TEXT        NOT NULL UNIQUE,
+  platform     VARCHAR(10) NOT NULL CHECK (platform IN ('android', 'ios')),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_push_tokens_user ON push_tokens (user_id);
+
+-- Expo push tickets awaiting their receipt (checked ≥ 15 min after sending; deleted after 24 h).
+CREATE TABLE IF NOT EXISTS push_tickets (
+  ticket_id  TEXT        PRIMARY KEY,
+  token      TEXT        NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_push_tickets_created ON push_tickets (created_at);
+
+-- RLS on, no policies: the server's role bypasses it and the Data API is disabled.
+ALTER TABLE push_tokens  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE push_tickets ENABLE ROW LEVEL SECURITY;
+
 -- ─── Deprecated (block 5, step 7 — db/migrations/003-deprecate-legacy.sql) ──────────────────────
 -- Unused by the web and the app. Renamed in production with the _deprecated_ prefix (instant, reversible), to
 -- be exported and dropped after 2026-12-30 (docs/block5-plan.md, step 7). Not created by this file.

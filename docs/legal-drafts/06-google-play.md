@@ -40,7 +40,7 @@ Para todos: **Recogido = Sí · Compartido = No**.
 | Actividad en la app → **Otro contenido generado por el usuario** | No | Opcional | Funciones de la app · Prevención de fraudes, seguridad y cumplimiento | Puntuaciones, reseñas, comentarios, listas, reportes (motivo + descripción) |
 | Actividad en la app → **Otras acciones** | No | Opcional | Funciones de la app · Personalización | Me gusta, seguir usuarios/listas, favoritos, Top 5, backlog, bloqueos, logros, preferencias de notificación |
 | Actividad en la app → **Interacciones en la app** | No | Obligatorio | Prevención de fraudes, seguridad y cumplimiento | **hCaptcha**: toques, desplazamientos y tiempo en la verificación anti-bots (registro e inicio de sesión tras fallos) |
-| Dispositivo u otros IDs → **Dispositivo u otros IDs** | No | Obligatorio | Prevención de fraudes, seguridad y cumplimiento | **hCaptcha**: IP, tipo de dispositivo, sistema operativo y datos del navegador de la ventana de verificación |
+| Dispositivo u otros IDs → **Dispositivo u otros IDs** | No | Obligatorio | Funciones de la app · Prevención de fraudes, seguridad y cumplimiento | **hCaptcha**: IP, tipo de dispositivo, sistema operativo y datos del navegador de la ventana de verificación. **Notificaciones push** (Android, opcional para el usuario: solo si da el permiso): token de notificaciones de Expo, guardado en nuestro servidor y enviado a Expo y Firebase Cloud Messaging (encargados del tratamiento → "Recogido", no "Compartido") |
 
 ### Decisión sobre hCaptcha (opción prudente)
 
@@ -74,11 +74,14 @@ activado. Ya no hace falta, porque la app desactiva Sentry. **Importante:** sube
 | Información financiera, Salud, Contactos, Calendario, Mensajes (SMS, correos), Audio, Archivos y documentos, Navegación web, Aplicaciones instaladas | No se recogen. Los comentarios son públicos, no mensajes privados. La exportación JSON la genera el servidor para el usuario: no es un archivo subido |
 | Información y rendimiento de la app (registros de fallos, diagnósticos) | No hay SDK de informes de fallos en la app y los informes de errores de hCaptcha (Sentry) están desactivados (`sentry={false}`). Android vitals lo recoge Google, no la app |
 
-(Nosotros no medimos pantallas ni toques, ni usamos el ID de publicidad, Android ID, IMEI, etc. Las filas de "Interacciones en la
-app" y "Dispositivo u otros IDs" se declaran **solo por hCaptcha**.)
+(Nosotros no medimos pantallas ni toques, ni usamos el ID de publicidad, Android ID, IMEI, etc. La fila de "Interacciones en la
+app" se declara **solo por hCaptcha**; "Dispositivo u otros IDs", por hCaptcha y por el token de las notificaciones push.)
 
-> Cuando se añadan las **notificaciones push**: añadir la finalidad "Funciones de la app" a "Dispositivo u otros IDs" (token
-> push) y revisar el texto de privacidad.
+> **Notificaciones push (17 de diciembre de 2026, rama `push-notificaciones`):** añadida la finalidad "Funciones de la app" a
+> "Dispositivo u otros IDs" (token push de Expo → FCM). El contenido de cada notificación (texto + enlace) no es una categoría
+> propia de Play (no son mensajes del usuario). La política de privacidad (`/privacy`, «Notificaciones push») y la de cookies
+> (`/cookies`, «En la app móvil») ya lo explican, con Expo y Firebase Cloud Messaging como proveedores y sus garantías de
+> transferencia (DPF / Cláusulas Contractuales Tipo). En Play Console, el permiso `POST_NOTIFICATIONS` no necesita declaración.
 
 ---
 

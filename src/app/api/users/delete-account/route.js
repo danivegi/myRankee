@@ -89,6 +89,10 @@ export async function DELETE(request) {
     // Notifications
     await client.query('DELETE FROM notifications WHERE user_id = $1 OR from_user_id = $1', [uid]);
 
+    // Push devices (db/migrations/006-push-tokens.sql) and their pending Expo tickets
+    await client.query('DELETE FROM push_tickets WHERE token IN (SELECT token FROM push_tokens WHERE user_id = $1)', [uid]);
+    await client.query('DELETE FROM push_tokens WHERE user_id = $1', [uid]);
+
     // Achievements and preferences
     await client.query('DELETE FROM user_achievements             WHERE user_id = $1', [uid]);
     await client.query('DELETE FROM user_notification_preferences WHERE user_id = $1', [uid]);

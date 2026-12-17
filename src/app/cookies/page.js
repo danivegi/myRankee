@@ -61,7 +61,7 @@ export default function CookiesPage() {
           <h1 className={`${anton.className} text-white text-4xl md:text-5xl leading-none`}>
             Política de Cookies
           </h1>
-          <p className="text-[#71717A] text-sm">Última actualización: 3 de diciembre de 2026</p>
+          <p className="text-[#71717A] text-sm">Última actualización: 17 de diciembre de 2026</p>
         </div>
 
         <div className="flex gap-12">
@@ -194,6 +194,13 @@ export default function CookiesPage() {
                       type="Esencial"
                       purpose="Guarda las portadas, avatares e imágenes que ya has visto para que la app cargue más rápido y gaste menos datos."
                       duration="Hasta que el sistema necesita espacio, borras los datos de la app o la desinstalas"
+                      required
+                    />
+                    <CookieRow
+                      name="Notificaciones push (Android)"
+                      type="Funcional"
+                      purpose="Recuerda si has desactivado las notificaciones en este dispositivo, cuándo te preguntamos por última vez si quieres activarlas y el token de notificaciones registrado (para darlo de baja al cerrar sesión). Se guarda en el almacenamiento seguro del sistema."
+                      duration="Hasta que desinstalas la app o borras sus datos (el token, hasta cerrar sesión)"
                       required
                     />
                     <CookieRow

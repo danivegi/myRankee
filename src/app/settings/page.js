@@ -848,12 +848,14 @@ function EmailSection({ token, currentEmail, pendingEmail: initialPending }) {
 
 // ── Notification toggle ────────────────────────────────────────────────────────
 
+// Keys and what each one controls: src/lib/notification-rules.js (same labels in the app's Ajustes → Notificaciones).
 const PREF_META = {
   comments_on_reviews: { label: 'Comentarios en tus reseñas',       desc: 'Cuando alguien comenta en una de tus reseñas.' },
   new_followers:       { label: 'Nuevos seguidores',                 desc: 'Cuando alguien empieza a seguirte.' },
-  follows_back:        { label: 'Te siguen de vuelta',               desc: 'Cuando un usuario al que sigues te sigue también.' },
+  follows_back:        { label: 'Te siguen de vuelta',               desc: 'Cuando alguien a quien sigues empieza a seguirte.' },
   review_likes:        { label: 'Likes en tus reseñas',              desc: 'Cuando a alguien le gusta una de tus reseñas.' },
-  list_likes:          { label: 'Likes en tus listas',               desc: 'Cuando a alguien le gusta una de tus listas.' },
+  list_likes:          { label: 'Seguidores de tus listas',          desc: 'Cuando alguien empieza a seguir una de tus listas.' },
+  achievements:        { label: 'Logros desbloqueados',              desc: 'Cuando desbloqueas un logro.' },
 };
 
 function Toggle({ checked, onChange, disabled }) {
@@ -965,7 +967,8 @@ function NotificationsSection({ token }) {
       const res = await fetch('/api/users/notification-preferences', {
         method:  'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body:    JSON.stringify(next),
+        // Only the changed key: the server merges it into the stored preferences.
+        body:    JSON.stringify({ [key]: value }),
       });
       if (!res.ok) { setPrefs(prefs); addToast(apiErrorMessage(await readJson(res), 'Error al guardar la preferencia'), 'error'); }
     } catch {
@@ -977,10 +980,13 @@ function NotificationsSection({ token }) {
   }
 
   return (
-    <Section title="Notificaciones" subtitle="Elige qué notificaciones quieres recibir.">
+    <Section
+      title="Notificaciones"
+      subtitle="Elige qué notificaciones quieres recibir. También se aplican a las notificaciones push de la app para Android."
+    >
       {prefs === null ? (
         <div className="flex flex-col gap-3">
-          {[1, 2, 3, 4, 5].map((i) => (
+          {[1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="flex items-center justify-between py-3 border-b border-[#1A1A1A] last:border-0 animate-pulse">
               <div className="flex flex-col gap-1.5">
                 <div className="h-3.5 w-40 bg-[#1A1A1A] rounded" />
@@ -999,7 +1005,7 @@ function NotificationsSection({ token }) {
                 <span className="text-[#71717A] text-xs leading-relaxed">{desc}</span>
               </div>
               <Toggle
-                checked={prefs[key] ?? false}
+                checked={prefs[key] ?? true}
                 onChange={(v) => handleToggle(key, v)}
                 disabled={saving === key}
               />

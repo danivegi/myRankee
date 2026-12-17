@@ -115,11 +115,19 @@ export function renewedToken(session) {
   return age > RENEW_AFTER_SECONDS ? signToken(session.user) : null;
 }
 
-/** Signs out every device: bumps token_version and returns the user's new version. */
+/**
+ * Signs out every device: bumps token_version and returns the user's new version. Also forgets the user's push
+ * devices (a signed-out phone must not keep getting their notifications); the device that stays signed in (password
+ * change, "cerrar sesión en todos") registers again when it receives its rotated token.
+ */
 export async function bumpTokenVersion(userId, client = pool) {
   const res = await client.query(
     'UPDATE users SET token_version = token_version + 1 WHERE id = $1 RETURNING token_version',
     [userId]
   );
+  // Outside `client`'s transaction (if any): a failure here must not undo the sign-out.
+  await pool
+    .query('DELETE FROM push_tokens WHERE user_id = $1', [userId])
+    .catch((err) => console.error('[auth] could not remove push tokens:', err?.message));
   return res.rows[0]?.token_version ?? null;
 }

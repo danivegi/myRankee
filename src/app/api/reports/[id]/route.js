@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/lib/auth';
 import pool from '@/lib/db';
 import { expireTags, TAGS } from '@/lib/cache';
+import { after } from 'next/server';
 import { createNotification } from '@/lib/notifications';
 
 const VALID_ACTIONS = new Set(['dismiss', 'warn', 'delete_content', 'suspend_user']);
@@ -111,12 +112,15 @@ export async function PUT(request, { params }) {
       : action === 'delete_content' ? 'content_deleted'
       : 'warning';
     if (authorMsg) {
-      createNotification({
-        userId: contentAuthorId,
-        fromUserId: null,
-        type: authorType,
-        entityName: authorMsg,
-      }).catch(() => {});
+      // After the response, kept alive until done (+ its push; never for 'suspended').
+      after(() =>
+        createNotification({
+          userId: contentAuthorId,
+          fromUserId: null,
+          type: authorType,
+          entityName: authorMsg,
+        }).catch(() => {})
+      );
     }
   }
 
@@ -126,12 +130,14 @@ export async function PUT(request, { params }) {
     ? `Tu reporte sobre ${text.a} ha sido revisado. No se encontró infracción de las normas.`
     : `Tu reporte ha sido revisado y hemos tomado las medidas necesarias.`;
 
-  createNotification({
-    userId: report.reporter_id,
-    fromUserId: null,
-    type: 'report_reviewed',
-    entityName: reporterMsg,
-  }).catch(() => {});
+  after(() =>
+    createNotification({
+      userId: report.reporter_id,
+      fromUserId: null,
+      type: 'report_reviewed',
+      entityName: reporterMsg,
+    }).catch(() => {})
+  );
 
   return Response.json({ message: 'Reporte actualizado' });
 }

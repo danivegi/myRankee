@@ -55,7 +55,7 @@ export default function PrivacyPage() {
           <h1 className={`${anton.className} text-white text-4xl md:text-5xl leading-none`}>
             Política de Privacidad
           </h1>
-          <p className="text-[#71717A] text-sm">Última actualización: 3 de diciembre de 2026</p>
+          <p className="text-[#71717A] text-sm">Última actualización: 17 de diciembre de 2026</p>
         </div>
 
         <div className="flex gap-12">
@@ -146,6 +146,10 @@ export default function PrivacyPage() {
                   <Li>Dirección IP (para seguridad y control de abuso)</Li>
                   <Li>User agent del navegador o de la app (tipo de dispositivo, sistema operativo y versión)</Li>
                   <Li>Registros de seguridad (intentos de inicio de sesión y de registro, cambios de contraseña o de correo, etc.)</Li>
+                  <Li>
+                    En la app de Android, si activas las notificaciones push: el token de notificaciones de tu dispositivo
+                    (ver «Aplicación móvil»)
+                  </Li>
                 </ul>
               </div>
 
@@ -183,10 +187,45 @@ export default function PrivacyPage() {
                     galería la imagen de una reseña que quieres compartir. Este permiso permite añadir imágenes, no leer las
                     que ya tienes.
                   </Li>
+                  <Li>
+                    <strong className="text-white">Notificaciones (Android):</strong> te lo pedimos solo cuando hay algo que
+                    avisarte (por ejemplo, tras publicar tu primera reseña o al abrir tus notificaciones) y puedes decir que
+                    no. Sirve para mostrarte notificaciones push en el teléfono.
+                  </Li>
                   <Li>No usamos la cámara, el micrófono, tu ubicación ni tus contactos.</Li>
                   <Li>
                     Puedes retirar estos permisos en cualquier momento desde los ajustes de tu teléfono; la app seguirá
-                    funcionando, salvo esas dos acciones.
+                    funcionando, salvo esas acciones.
+                  </Li>
+                </ul>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <p className="text-white text-sm font-semibold">Notificaciones push (solo en la app de Android)</p>
+                <P>
+                  Si permites las notificaciones, la app te avisa en el teléfono de lo mismo que ves en tus notificaciones
+                  de myRankee: nuevos seguidores, «me gusta» y comentarios en tus reseñas, seguidores de tus listas, logros
+                  desbloqueados y avisos sobre tu cuenta o tus reportes. La web no envía notificaciones al navegador.
+                </P>
+                <ul className="flex flex-col gap-1.5">
+                  <Li>
+                    Para poder enviártelas, la app obtiene un <strong className="text-white">token de notificaciones</strong>:
+                    un identificador aleatorio de la app en tu dispositivo, que no contiene tu nombre, tu número de teléfono
+                    ni otros identificadores del dispositivo. Lo guardamos asociado a tu cuenta, con el tipo de sistema
+                    (Android) y las fechas de registro y de último uso.
+                  </Li>
+                  <Li>
+                    Cada notificación incluye un texto breve (por ejemplo, «Ana ha comentado en tu reseña de Hades») y el
+                    enlace a la pantalla que abre. Se envía a través de Expo y de Firebase Cloud Messaging de Google (ver
+                    «¿Con quién compartimos tus datos?»).
+                  </Li>
+                  <Li>
+                    Puedes elegir qué tipos recibes en Ajustes → Notificaciones (las mismas preferencias de la web), desactivarlas
+                    solo en ese dispositivo desde la app, o retirar el permiso en los ajustes de Android.
+                  </Li>
+                  <Li>
+                    Base legal: ejecución del contrato (art. 6.1.b RGPD), para avisarte de la actividad de tu cuenta que has
+                    elegido recibir, y tu permiso en el dispositivo, que puedes retirar en cualquier momento.
                   </Li>
                 </ul>
               </div>
@@ -212,7 +251,7 @@ export default function PrivacyPage() {
                     publicidad del dispositivo.
                   </Li>
                   <Li>No incluye herramientas de informes de errores de terceros.</Li>
-                  <Li>No envía notificaciones push.</Li>
+                  <Li>No envía notificaciones push publicitarias ni promocionales: solo avisos de la actividad de tu cuenta.</Li>
                   <Li>
                     Solo escribe en el portapapeles cuando pulsas un botón de «Copiar» o cuando compartes o guardas una
                     imagen en formato «Historia»: entonces copia el enlace de lo que compartes, para que puedas pegarlo con
@@ -241,6 +280,9 @@ export default function PrivacyPage() {
                 </Li>
                 <Li>
                   <strong className="text-white">Enviarte correos de verificación de cuenta, recuperación de contraseña y confirmación de cambio de correo</strong> (incluido un aviso a tu dirección anterior cuando solicitas cambiarla) — Base legal: ejecución del contrato (art. 6.1.b RGPD). No te enviamos correos publicitarios.
+                </Li>
+                <Li>
+                  <strong className="text-white">Enviarte notificaciones push en la app de Android</strong> (si das permiso en tu dispositivo), sobre la actividad de tu cuenta que eliges en tus preferencias — Base legal: ejecución del contrato (art. 6.1.b RGPD). Nunca son publicitarias.
                 </Li>
                 <Li>
                   <strong className="text-white">Mostrar contenido de la comunidad</strong> (tus reseñas, puntuaciones y listas a otros usuarios) — Base legal: ejecución del contrato (art. 6.1.b RGPD), ya que es la finalidad esencial de una plataforma social de reseñas.
@@ -282,6 +324,22 @@ export default function PrivacyPage() {
                   <strong className="text-white">hCaptcha (protección anti-bot):</strong> se utiliza en el registro y, tras varios intentos fallidos, en el inicio de sesión, tanto en la web como en la app (donde se muestra dentro de una ventana web), para prevenir accesos automatizados y abuso. Para ello, hCaptcha puede procesar datos técnicos como tu dirección IP e información sobre tu navegador o dispositivo. hCaptcha opera desde Estados Unidos.
                 </Li>
                 <Li>
+                  <strong className="text-white">Expo — 650 Industries, Inc. (envío de notificaciones push):</strong> cuando
+                  la app de Android tiene permiso para notificaciones, nuestro servidor envía cada notificación al servicio de
+                  notificaciones push de Expo con el token de notificaciones de tu dispositivo, el texto de la notificación y
+                  el enlace que abre; Expo la entrega a través de Firebase Cloud Messaging. Expo opera desde Estados Unidos.
+                  Más información en su{' '}
+                  <a href="https://expo.dev/privacy" target="_blank" rel="noopener noreferrer" className="text-[#A855F7] hover:underline">política de privacidad</a>.
+                </Li>
+                <Li>
+                  <strong className="text-white">Google Firebase Cloud Messaging (entrega de notificaciones push):</strong>{' '}
+                  servicio de Google (Google LLC / Google Ireland Limited) que hace llegar las notificaciones a los
+                  dispositivos Android. Recibe el token de notificaciones y el contenido de cada notificación, solo para
+                  entregarla. Puede tratar los datos en centros de datos de Google en distintos países, incluido Estados
+                  Unidos. Más información en la{' '}
+                  <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer" className="text-[#A855F7] hover:underline">información de privacidad de Firebase</a>.
+                </Li>
+                <Li>
                   <strong className="text-white">Vercel Web Analytics (análisis de uso):</strong> utilizamos Vercel Web Analytics <strong className="text-white">en la web</strong> para entender cómo se usa la plataforma. La app no lo utiliza. Esta herramienta es respetuosa con la privacidad: <strong className="text-white">no utiliza cookies</strong>, no rastrea a los usuarios entre sitios ni construye perfiles individuales. Los datos recogidos son agregados y anónimos (páginas visitadas, frecuencia de uso, etc.). Además, cualquier identificador personal presente en las URLs (como nombres de usuario) se elimina antes de enviar los datos. Vercel Web Analytics opera desde Estados Unidos.
                 </Li>
               </ul>
@@ -295,10 +353,30 @@ export default function PrivacyPage() {
               <div className="flex flex-col gap-2 mt-1">
                 <p className="text-white text-sm font-semibold">Transferencias internacionales de datos</p>
                 <P>
-                  Tu base de datos principal está alojada en la Unión Europea (Frankfurt, Alemania). No obstante, algunos de nuestros proveedores (Vercel, hCaptcha, Vercel Web Analytics y el servidor de imágenes de IGDB) están ubicados en Estados Unidos, por lo que determinados datos pueden ser tratados fuera del Espacio Económico Europeo.
+                  Tu base de datos principal está alojada en la Unión Europea (Frankfurt, Alemania). No obstante, algunos de nuestros proveedores (Vercel, hCaptcha, Vercel Web Analytics, Expo, Google Firebase Cloud Messaging y el servidor de imágenes de IGDB) están ubicados en Estados Unidos o pueden tratar datos allí, por lo que determinados datos pueden ser tratados fuera del Espacio Económico Europeo.
                 </P>
                 <P>
-                  En esos casos, las transferencias se realizan con las garantías adecuadas previstas por el RGPD, como las Cláusulas Contractuales Tipo aprobadas por la Comisión Europea o la adhesión de dichos proveedores al marco EU-U.S. Data Privacy Framework, según corresponda en cada caso.
+                  En esos casos, las transferencias se realizan con las garantías adecuadas previstas por el RGPD, como las Cláusulas Contractuales Tipo aprobadas por la Comisión Europea o la adhesión de dichos proveedores al marco EU-U.S. Data Privacy Framework, según corresponda en cada caso. En el caso de las notificaciones push:
+                </P>
+                <ul className="flex flex-col gap-1.5">
+                  <Li>
+                    <strong className="text-white">Expo (650 Industries, Inc.):</strong> declara estar adherida al EU-U.S.
+                    Data Privacy Framework y aplicar, cuando la ley lo exige, Cláusulas Contractuales Tipo u otros mecanismos
+                    adecuados (
+                    <a href="https://expo.dev/privacy" target="_blank" rel="noopener noreferrer" className="text-[#A855F7] hover:underline">expo.dev/privacy</a>).
+                  </Li>
+                  <Li>
+                    <strong className="text-white">Google (Firebase Cloud Messaging):</strong> Google LLC está adherida al
+                    EU-U.S. Data Privacy Framework, y las condiciones de tratamiento de datos de Firebase incluyen las
+                    Cláusulas Contractuales Tipo para las transferencias desde Europa (
+                    <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer" className="text-[#A855F7] hover:underline">firebase.google.com/support/privacy</a>
+                    {' '}y{' '}
+                    <a href="https://firebase.google.com/terms/data-processing-terms" target="_blank" rel="noopener noreferrer" className="text-[#A855F7] hover:underline">condiciones de tratamiento de datos de Firebase</a>).
+                  </Li>
+                </ul>
+                <P>
+                  Puedes consultar la adhesión de cada empresa en la web oficial del{' '}
+                  <a href="https://www.dataprivacyframework.gov/list" target="_blank" rel="noopener noreferrer" className="text-[#A855F7] hover:underline">Data Privacy Framework</a>.
                 </P>
               </div>
             </Section>
@@ -340,6 +418,13 @@ export default function PrivacyPage() {
                   <strong className="text-white">Sesiones:</strong> cada sesión caduca a los 30 días sin uso (se renueva
                   mientras la usas). Cambiar la contraseña o «Cerrar sesión en todos los dispositivos» invalida las demás
                   sesiones.
+                </Li>
+                <Li>
+                  <strong className="text-white">Token de notificaciones push:</strong> se borra al cerrar sesión en la
+                  app, al desactivar las notificaciones en ese dispositivo, al cambiar la contraseña o «Cerrar sesión en
+                  todos los dispositivos», al eliminar tu cuenta, cuando Expo nos indica que el dispositivo ya no las
+                  admite (por ejemplo, si desinstalas la app) y, en cualquier caso, tras 60 días sin abrir la app. Los
+                  justificantes de envío de Expo que guardamos para detectar esos dispositivos se borran en 24 horas.
                 </Li>
                 <Li>
                   <strong className="text-white">Datos en tu dispositivo:</strong> se borran al cerrar sesión (token) o

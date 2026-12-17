@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/auth';
 import pool from '@/lib/db';
 import { getIp } from '@/lib/rate-limit';
 import { logSecurityEvent } from '@/lib/security-log';
+import { after } from 'next/server';
 import { createNotification } from '@/lib/notifications';
 
 /**
@@ -41,12 +42,15 @@ export async function DELETE(request, { params }) {
 
   // 'report_reviewed' is an existing system type: both the web and the app already show it (icon +
   // text), so no client needs to learn a new type.
-  createNotification({
-    userId: target.id,
-    fromUserId: null,
-    type: 'report_reviewed',
-    entityName: 'Tu cuenta ha sido reactivada. Ya puedes volver a usar myRankee con normalidad.',
-  }).catch(() => {});
+  // After the response, kept alive until done (+ its push).
+  after(() =>
+    createNotification({
+      userId: target.id,
+      fromUserId: null,
+      type: 'report_reviewed',
+      entityName: 'Tu cuenta ha sido reactivada. Ya puedes volver a usar myRankee con normalidad.',
+    }).catch(() => {})
+  );
 
   return Response.json({ message: `Se ha quitado la suspensión a @${target.username}`, username: target.username });
 }

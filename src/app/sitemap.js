@@ -3,9 +3,9 @@ import { queryIGDB } from '@/lib/igdb';
 const BASE = 'https://myrankee.com';
 // Legal pages → their "Última actualización" date (update both together).
 const LEGAL_UPDATED_AT = {
-  '/privacy':         new Date('2026-12-03'),
+  '/privacy':         new Date('2026-12-17'),
   '/terms':           new Date('2026-12-03'),
-  '/cookies':         new Date('2026-12-03'),
+  '/cookies':         new Date('2026-12-17'),
   '/eliminar-cuenta': new Date('2026-12-16'),
 };
 

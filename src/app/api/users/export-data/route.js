@@ -18,7 +18,7 @@ export async function GET(request) {
     backlogRes, commentsRes, achievementsRes,
     followersRes, followingRes,
     favGamesRes, favTopRes,
-    socialLinksRes, notifPrefsRes, emailChangesRes, blocksRes,
+    socialLinksRes, notifPrefsRes, emailChangesRes, blocksRes, pushDevicesRes,
   ] = await Promise.all([
     pool.query(
       `SELECT username, nombre, apellido, email, bio, avatar_url, created_at, terms_accepted_at
@@ -60,6 +60,10 @@ export async function GET(request) {
       `SELECT u.username, b.created_at FROM user_blocks b JOIN users u ON u.id = b.blocked_id
        WHERE b.blocker_id = $1 ORDER BY b.created_at DESC`, [uid]
     ).catch(() => ({ rows: [] })),
+    // Devices registered for the app's push notifications (never the token itself). Empty before migration 006.
+    pool.query(
+      'SELECT platform, created_at, last_seen_at FROM push_tokens WHERE user_id = $1 ORDER BY last_seen_at DESC', [uid]
+    ).catch(() => ({ rows: [] })),
   ]);
 
   // Attach games to each list
@@ -92,6 +96,7 @@ export async function GET(request) {
     notification_preferences: notifPrefsRes.rows[0]?.preferences ?? null,
     email_changes: emailChangesRes.rows,
     blocked_users: blocksRes.rows,
+    push_devices: pushDevicesRes.rows,
   };
 
   const username = profileRes.rows[0]?.username ?? uid;
